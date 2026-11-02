@@ -1018,12 +1018,8 @@ Go, PHP... running on port 3000. Rather than exposing two addresses, LITH
 serves the files and **forwards** to the application everything that starts
 with `/api`:
 
-```text
-                            ┌───────────────────────────┐
-  browser ──▶ LITH :8090    │ /api/...  ──▶ app :3000   │
-                            │ the rest  ──▶ public/     │
-                            └───────────────────────────┘
-```
+<img width="1266" height="386" alt="image" src="https://github.com/user-attachments/assets/2c228cf9-b9f8-4301-84f7-0ab71650125a" />
+
 
 ```ini
 PROXY=/api http://127.0.0.1:3000
@@ -1450,27 +1446,8 @@ This chapter is for the curious and for contributors. It is not needed to use LI
 
 ### 13.1 Overview
 
-```text
-                    ┌────────────────────────── lith process ─────────────────────────┐
-                    │                                                                 │
-  TCP connections ─▶│ main thread: accept() on PORT (and TLS_PORT if HTTPS)           │
-                    │        │                                                        │
-                    │        ▼                                                        │
-                    │  FIFO queue (bounded by MAX_PENDING)                            │
-                    │        │                                                        │
-                    │        ▼                                                        │
-                    │  pool of N worker threads ──▶ read request ──▶ router           │
-                    │                                                    │            │
-                    │        ┌────────────┬──────────────┬───────────────┼─────────┐  │
-                    │        ▼            ▼              ▼               ▼         ▼  │
-                    │   /__lith/*     AUTH (401)     PROXY          static      errors│
-                    │   status,       Basic          backends       files             │
-                    │   metrics                      round-robin    cache, gzip       │
-                    │                                                                 │
-                    │ side threads: health checks · live reload watcher ·             │
-                    │               one light thread per WebSocket client             │
-                    └─────────────────────────────────────────────────────────────────┘
-```
+<img width="1266" height="1114" alt="image" src="https://github.com/user-attachments/assets/de793026-abc4-4429-8819-617565d27576" />
+
 
 ### 13.2 The journey of a request
 
