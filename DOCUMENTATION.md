@@ -120,16 +120,8 @@ The web works like a restaurant:
 - the **server** (LITH) fetches the dish from the kitchen (the file on disk)
   and **serves** it to the client.
 
-```text
-   Browser (client)                            LITH (server)
-  ┌──────────────────┐   1. request            ┌──────────────────┐
-  │                  │ ──────────────────────▶ │                  │
-  │  http://.../     │   "GET /index.html"     │  reads the file   │
-  │                  │                         │  public/index.html│
-  │                  │ ◀────────────────────── │                  │
-  └──────────────────┘   2. response           └──────────────────┘
-                          "200 OK" + the HTML
-```
+<img width="1266" height="466" alt="image" src="https://github.com/user-attachments/assets/10cea94e-78bf-4c28-8103-48022be5232b" />
+
 
 ### 1.2 HTTP: the common language
 
