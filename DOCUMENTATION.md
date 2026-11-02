@@ -1756,12 +1756,8 @@ memory-safe and has been audited.
 
 This is what was implemented:
 
-```text
-   LITH (C11)  ──── minimal C API (FFI) ────▶  lith_tls (Rust + rustls)
-   - server, HTTP, files, proxy                - TLS handshake
-   - sockets, timeouts, keep-alive             - encryption / decryption
-   - tls.c: LithStream (plain or TLS)          - certificate loading
-```
+<img width="1266" height="326" alt="image" src="https://github.com/user-attachments/assets/10dd8559-70ef-4fc5-aa04-709a86dfc7b3" />
+
 
 - The `tls/` folder contains a Rust library built as a static library
   (`crate-type = ["staticlib"]`, under 300 lines), which exposes about a dozen
