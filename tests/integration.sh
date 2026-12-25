@@ -22,6 +22,7 @@ fi
 PORT=${FLITH_TEST_PORT:-18090}
 BACKEND_PORT=$((PORT + 1))
 DEAD_PORT=$((PORT + 2))
+NUL_PORT=$((PORT + 6))
 BASE="http://127.0.0.1:$PORT"
 WORK="$(mktemp -d 2>/dev/null || mktemp -d -t flith)"
 PASS=0
@@ -32,6 +33,7 @@ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) UNIX=0 ;; esac
 cleanup() {
     [ -n "${SERVER_PID:-}" ] && kill "$SERVER_PID" 2>/dev/null
     [ -n "${BACKEND_PID:-}" ] && kill "$BACKEND_PID" 2>/dev/null
+    [ -n "${NUL_PID:-}" ] && kill "$NUL_PID" 2>/dev/null
     [ -n "${TLS_PID:-}" ] && kill "$TLS_PID" 2>/dev/null
     [ -n "${LIM_PID:-}" ] && kill "$LIM_PID" 2>/dev/null
     if [ $UNIX -eq 0 ]; then taskkill //F //IM "$(basename "$FLITH")" >/dev/null 2>&1 || true; fi
@@ -109,6 +111,7 @@ SPA_FALLBACK=1
 CORS_ORIGIN=*
 AUTH=/admin admin:s3cret
 PROXY=/api http://127.0.0.1:$DEAD_PORT, http://127.0.0.1:$BACKEND_PORT
+PROXY=/nul http://127.0.0.1:$NUL_PORT
 HEALTH_CHECK_INTERVAL=1
 LIVE_RELOAD=1
 ACCESS_LOG=1
@@ -210,6 +213,13 @@ echo "== Proxy inverse"
 expect "proxy vers backend" '{"backend":"ok"}' "$(curl -s "$BASE/api/hello.json")"
 ALL=$(for _ in 1 2 3 4; do printf '%s ' "$(code "$BASE/api/hello.json")"; done)
 expect "bascule si un backend est mort" "200 200 200 200 " "$ALL"
+if [ -n "$PYTHON" ]; then
+    "$PYTHON" "$ROOT/tests/hostile.py" nul-backend "$NUL_PORT" & NUL_PID=$!
+    for _ in $(seq 1 30); do (exec 3<>"/dev/tcp/127.0.0.1/$NUL_PORT") 2>/dev/null && break; sleep 0.1; done
+    sleep 1.2     # le contrôle de santé doit revoir ce backend
+    expect "octet nul dans la réponse du backend -> 502" "502" "$(code -m 5 "$BASE/nul/x")"
+    kill "$NUL_PID" 2>/dev/null; wait "$NUL_PID" 2>/dev/null; NUL_PID=""
+else skip "octet nul dans la réponse du backend" "Python 3 absent"; fi
 expect "404 transmis par le backend" "404" "$(code "$BASE/api/absent")"
 
 echo "== Live reload & WebSocket"

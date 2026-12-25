@@ -511,6 +511,13 @@ static void test_strbuf(void) {
     char *s = sb_take(&sb, &len);
     CHECK(s && len == strlen(s) && strncmp(s, "0,1,2,", 6) == 0 && strstr(s, "999,"));
     free(s);
+
+    sb_init(&sb);
+    sb_puts(&sb, "abc");
+    volatile size_t huge = SIZE_MAX - 2;     /* volatile : le compilateur ne doit pas le vérifier */
+    sb_append(&sb, "x", huge);
+    CHECK(sb.failed);
+    CHECK(sb_take(&sb, &len) == NULL);
 }
 
 int main(void) {

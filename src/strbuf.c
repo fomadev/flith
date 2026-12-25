@@ -6,6 +6,7 @@
 #include "strbuf.h"
 
 #include <stdio.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <stdarg.h>
 #include <string.h>
@@ -19,6 +20,11 @@ void sb_init(StrBuf *sb) {
 
 static bool sb_reserve(StrBuf *sb, size_t extra) {
     if (sb->failed) return false;
+    /* Taille absurde : on échoue, sinon le doublement ci-dessous déborderait et bouclerait sans fin. */
+    if (extra > SIZE_MAX / 2 - sb->len - 1) {
+        sb->failed = true;
+        return false;
+    }
     if (sb->len + extra + 1 <= sb->cap) return true;
     size_t cap = sb->cap ? sb->cap : 1024;
     while (cap < sb->len + extra + 1) cap *= 2;

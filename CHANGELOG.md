@@ -23,6 +23,8 @@ The project follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PAT
   file descriptors are open.
 - HTTPS: data sent after the TLS closing message no longer keeps a thread
   looping at 100% CPU.
+- A backend response with a NUL byte in its headers now gives a 502 instead of
+  an endless loop.
 
 ### Breaking changes
 - **LITH is now FLith.** The F stands for Fordima / FomaDev. There are no
