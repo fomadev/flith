@@ -64,7 +64,7 @@ ifeq ($(TLS),1)
     ifeq ($(OS),Windows_NT)
         # gcc/MinGW ne sait lier que la cible Rust GNU : rustup target add x86_64-pc-windows-gnu
         RUST_TARGET  ?= x86_64-pc-windows-gnu
-        TLS_SYS_LIBS ?= -lbcrypt -ladvapi32 -lkernel32 -lntdll -luserenv -lws2_32 -ldbghelp
+        TLS_SYS_LIBS ?= -lbcrypt -ladvapi32 -lkernel32 -lntdll -luserenv -lws2_32 -ldbghelp -lsynchronization
     else ifeq ($(shell uname -s),Darwin)
         TLS_SYS_LIBS ?= -framework CoreFoundation -framework Security -liconv -lc -lm
         TLS_STRIP     = -Wl,-dead_strip
