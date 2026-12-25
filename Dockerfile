@@ -9,7 +9,9 @@
 #            et le site par défaut  ->  quelques centaines de Ko.
 # ==============================================================================
 
-FROM alpine:3.20 AS build
+# Version et empreinte figées : une même source redonne le même exécutable. Pour mettre à jour,
+# remplacer les deux (docker buildx imagetools inspect alpine:X.Y.Z).
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS build
 RUN apk add --no-cache build-base
 WORKDIR /src
 COPY Makefile ./

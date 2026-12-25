@@ -90,7 +90,7 @@ TLS ?= 0
 ifeq ($(TLS),1)
     CARGO ?= cargo
     ifeq ($(OS),Windows_NT)
-        # gcc/MinGW ne sait lier que la cible Rust GNU : rustup target add x86_64-pc-windows-gnu
+        # gcc/MinGW ne sait lier que la cible Rust GNU (ajoutée automatiquement si rustup est présent)
         RUST_TARGET  ?= x86_64-pc-windows-gnu
         TLS_SYS_LIBS ?= -lbcrypt -ladvapi32 -lkernel32 -lntdll -luserenv -lws2_32 -ldbghelp -lsynchronization
     else ifeq ($(shell uname -s),Darwin)
@@ -137,7 +137,9 @@ $(OBJ_DIR)/resources.res: resources.rc app_icon.ico
 	$(WINDRES) $< -O coff -o $@
 
 # Module HTTPS (Rust). --locked : versions figées par tls/Cargo.lock.
-$(TLS_LIB): tls/Cargo.toml tls/Cargo.lock tls/src/lib.rs
+# Avec rustup, la version du compilateur est figée par tls/rust-toolchain.toml.
+$(TLS_LIB): tls/Cargo.toml tls/Cargo.lock tls/rust-toolchain.toml tls/src/lib.rs
+	$(if $(RUST_TARGET),@cd tls && if command -v rustup >/dev/null 2>&1; then rustup target add $(RUST_TARGET); fi)
 	cd tls && $(CARGO) build --release --locked $(if $(RUST_TARGET),--target $(RUST_TARGET))
 	@touch $@
 

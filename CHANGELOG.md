@@ -50,6 +50,9 @@ The project follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PAT
 - Compiler protections are on by default: stack canaries, `_FORTIFY_SOURCE`,
   PIE (static executables included), read-only GOT, and ASLR/DEP flags on
   Windows. `make HARDEN=0` turns them off for old compilers.
+- Pinned build tools: Rust version for `make TLS=1` (`tls/rust-toolchain.toml`)
+  and Alpine 3.25.1, by digest, for the Docker image (3.20 is no longer
+  maintained).
 - **Native HTTPS, as a build option**: `make TLS=1`. Encryption is handled by a
   small Rust module (`tls/`, **rustls** library, *ring* crypto provider) built
   as a static library and called through a minimal C API (`tls/flith_tls.h`).

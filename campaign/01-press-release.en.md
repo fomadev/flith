@@ -28,7 +28,7 @@ FLith is the same project with the same maintainers. The code now lives at [gith
 - **Monitoring:** Prometheus metrics at `/__flith/metrics` and a JSON status page at `/__flith/status`.
 - **Protection:** strict read timeouts against slowloris attacks, per-IP rate limiting, Basic authentication and path traversal checks.
 
-The standard executable is about 300 KB. The Docker image, built from `scratch`, is about 340 KB. FLith runs on Windows, Linux and macOS.
+The standard executable is about 300 KB. The Docker image, built from `scratch`, is about 360 KB. FLith runs on Windows, Linux and macOS.
 
 ## Availability
 

@@ -43,7 +43,7 @@ jobs:
           path: |
             ~/.cargo/registry
             tls/target
-          key: tls-linux-${{ hashFiles('tls/Cargo.lock', 'tls/src/**') }}
+          key: tls-linux-${{ hashFiles('tls/Cargo.lock', 'tls/rust-toolchain.toml', 'tls/src/**') }}
 
       - name: HTTPS (make TLS=1) - unitaires + intégration
         run: |

@@ -64,7 +64,7 @@ What makes it special:
 | Spread traffic over several copies of my application | Load balancing with failure detection |
 | Protect a page with a password | `AUTH=/admin user:password` |
 | Monitor my server | Statistics pages, Prometheus/Grafana format |
-| Deploy to the cloud | ≈ 340 KB Docker image |
+| Deploy to the cloud | ≈ 360 KB Docker image |
 
 ### 0.3 What FLith does not do (yet)
 
@@ -318,9 +318,10 @@ make TLS=1
 make TLS=1 test
 ```
 
-On Windows with MinGW, add once and for all the Rust target compatible with
-gcc: `rustup target add x86_64-pc-windows-gnu` (with MSYS2, installing
-`mingw-w64-x86_64-rust` is enough). The first build downloads the Rust
+The compiler version is pinned in `tls/rust-toolchain.toml`: rustup downloads it
+on the first build, along with the target that gcc needs on Windows. Without
+rustup (MSYS2's `mingw-w64-x86_64-rust`, Linux distributions), the installed
+`cargo` is used. The first build downloads the Rust
 dependencies (versions pinned by `tls/Cargo.lock`) and takes one or two
 minutes; the next ones are instant. The executable grows from about 300 KB to
 about 1.5 MB. Without `TLS=1`, none of this is involved.
@@ -1367,7 +1368,7 @@ block in a server configured with a certificate (for example through `certbot`).
 
 The provided `Dockerfile` builds FLith as a static executable and produces a
 **`scratch`** (empty) image that only contains FLith and the site: about
-**340 KB**, with no shell or operating system to update.
+**360 KB**, with no shell or operating system to update.
 
 The official image is published on Docker Hub as **`fomadev0/flith`**, for
 `linux/amd64` and `linux/arm64`, every time a version is released:
@@ -1696,7 +1697,7 @@ numbers were dropped: the project, then called LITH, started again cleanly at
 | Monitoring dashboard | `/__flith/status` (JSON), protected |
 | Prometheus metrics | `/__flith/metrics` |
 | Zero-copy (`sendfile`) | on Linux |
-| Containerization | `scratch` image ≈ 340 KB + health check, published on Docker Hub |
+| Containerization | `scratch` image ≈ 360 KB + health check, published on Docker Hub |
 
 **Delivered in 2.0.0**: the new name, FLith, and **native HTTPS** (`make TLS=1` option, Rust module +
 rustls, see 16.4), with HTTP → HTTPS redirect and HSTS.
