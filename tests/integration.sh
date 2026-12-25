@@ -268,6 +268,8 @@ fi
 
 echo "== Supervision"
 expect "/__flith/status (JSON)" "1" "$(curl -s "$BASE/__flith/status" | grep -c '"version": "2.0.0"')"
+WORKERS=$(curl -s "$BASE/__flith/status" | sed -n 's/.*"worker_threads": *\([0-9]*\).*/\1/p')
+[ "${WORKERS:-0}" -ge 256 ] && ok "THREADS automatique : au moins 256 ($WORKERS)" || ko "THREADS automatique" "${WORKERS:-?} threads"
 expect "/__flith/metrics (Prometheus)" "1" "$(curl -s "$BASE/__flith/metrics" | grep -c '^flith_info{version="2.0.0"} 1')"
 expect "statut refusé si relayé par un proxy" "403" "$(code -H "X-Forwarded-For: 203.0.113.9" "$BASE/__flith/status")"
 expect "journal d'accès écrit" "1" "$([ "$(grep -c '"GET / HTTP/1.1" 200' server.log)" -ge 1 ] && echo 1 || echo 0)"

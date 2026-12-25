@@ -95,6 +95,11 @@ The project follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PAT
   GitHub Release notes. Pre-releases (`v2.1.0-rc.1`) only get their exact tag.
 
 ### Changed
+- `THREADS=0` (automatic) now starts at least 256 threads (it was 16 to 128). Each
+  open connection uses one thread, so a few dozen slow or idle clients could make
+  every other visitor wait. If the system allows fewer threads (`pids_limit` of a
+  container...), FLith starts with what it gets and logs a warning. `MAX_BODY_SIZE`
+  now deserves attention on small machines: see chapter 7.6 of the documentation.
 - Reverse proxy: `X-Forwarded-Proto` is `https` when the visitor came in over
   HTTPS (it was always `http` before).
 - Internal: all I/O of a client connection goes through `FlithStream`
