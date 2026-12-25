@@ -7,6 +7,10 @@ The project follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PAT
 
 ## [2.0.0]
 
+### Security
+- `/__flith/echo` no longer sends bytes from the server's memory when the
+  `Content-Type` header is very long.
+
 ### Breaking changes
 - **LITH is now FLith.** The F stands for Fordima / FomaDev. There are no
   aliases for the old names:

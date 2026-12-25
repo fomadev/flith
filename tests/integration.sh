@@ -134,6 +134,10 @@ expect "méthode POST sur fichier" "405" "$(code -X POST -d x=1 "$BASE/index.htm
 expect "méthode inconnue" "501" "$(code -X BREW "$BASE/")"
 
 echo "== Protocole HTTP"
+LONG_CT="text/$(head -c 6000 /dev/zero | tr '\0' 'a')"
+curl -s -X POST -H "Content-Type: $LONG_CT" --data-binary 'x' "$BASE/__flith/echo" -o "$WORK/echo.json"
+printf '{"status":"success","method":"POST","content_type":"%s","bytes_received":1}\n' "$LONG_CT" > "$WORK/echo.attendu"
+same_file "$WORK/echo.json" "$WORK/echo.attendu" && ok "echo : Content-Type de 6 Ko renvoyé exactement" || ko "echo : Content-Type de 6 Ko" "réponse différente"
 ETAG=$(curl -s -D - -o /dev/null "$BASE/long.txt" | grep -i '^etag:' | cut -d' ' -f2 | tr -d '\r')
 expect "If-None-Match -> 304" "304" "$(code -H "If-None-Match: $ETAG" "$BASE/long.txt")"
 expect "Range 0-99 -> 206" "206 100" "$(curl -s -o /dev/null -w '%{http_code} %{size_download}' -H 'Range: bytes=0-99' "$BASE/data.bin")"
