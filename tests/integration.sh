@@ -46,7 +46,10 @@ PYTHON=""
 for P in python3 python; do
     "$P" -c 'import ssl, sys; sys.exit(sys.version_info < (3, 7))' >/dev/null 2>&1 && { PYTHON=$P; break; }
 done
-skip() { printf "  --   %s (ignoré : %s)\n" "$1" "$2"; }
+# En CI, un test ignoré est un échec : personne ne verrait qu'il ne tourne plus.
+skip() {
+    if [ -n "${CI:-}" ]; then ko "$1" "$2"; else printf "  --   %s (ignoré : %s)\n" "$1" "$2"; fi
+}
 
 ok()   { PASS=$((PASS + 1)); printf "  \033[32mOK\033[0m   %s\n" "$1"; }
 ko()   { FAIL=$((FAIL + 1)); printf "  \033[31mÉCHEC\033[0m %s (%s)\n" "$1" "$2"; }
