@@ -25,9 +25,9 @@ This is the story of FLith v2.0.0, called LITH until this week.
 3. **Serving files quickly.** The LRU cache, compressing each file once, and `sendfile()` on Linux.
 4. **gzip without zlib.** What a custom implementation gains and what it costs.
 5. **A reverse proxy that survives a dead backend.** Round-robin, failover and the health check thread. *Demo: kill a backend during a load test.*
-6. **Calling Rust from C.** The API in `tls/`, the `LithStream` abstraction, and why the default build doesn't change.
+6. **Calling Rust from C.** The API in `tls/`, the `FlithStream` abstraction, and why the default build doesn't change.
 7. **Live reload over WebSocket.** What happens between saving a file and the browser refreshing.
-8. **What I measured.** Binary size, image size, memory and requests per second, with the commands to reproduce them.
+8. **What I measured.** Docker image: 115 KB to download on amd64, 129 KB on arm64, about 360 KB unpacked (amd64). Memory at rest: about 8.9 MiB. Then executable sizes and requests per second, with the commands to reproduce them.
 9. **When to use Nginx instead.** An honest list.
 10. **Try it.**
 

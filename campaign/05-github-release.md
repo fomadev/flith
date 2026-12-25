@@ -44,11 +44,13 @@ The default build is still pure C11 with no external dependencies.
 
 ## Install
 
-Download the archive for your system below, or use Docker:
+Download the archive for your system below, or use Docker. The macOS executable is for Apple Silicon; on an Intel Mac, build from source or use Docker.
 
 ```bash
 docker run -p 8090:8090 -v "$PWD/public:/srv/public:ro" fomadev0/flith:2.0.0
 ```
+
+The Docker image is a 115 KB download on `linux/amd64` (129 KB on `linux/arm64`), about 360 KB unpacked on `linux/amd64`. The container uses about 8.9 MiB of memory at rest.
 
 The archives and Docker images do not include HTTPS. To enable it, install Rust and build from source:
 

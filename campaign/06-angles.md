@@ -1,16 +1,16 @@
 # Communication angles
 
-## 1. Footprint: "0.11 MB vs 28.8 MB"
+## 1. Footprint: "0.115 MB vs 28.8 MB"
 
 The strongest angle, because anyone can check it. Compressed Docker images, `linux/amd64`, Docker Hub, 25 December 2026:
 
 | Image | Download | Compared with FLith |
 |---|---|---|
-| FLith (1.0.0 image, no TLS) | 0.11 MB | 1× |
-| `httpd:alpine` | 20.9 MB | ≈ 190× |
-| `nginx:alpine` | 28.8 MB | ≈ 265× |
+| FLith (2.0.0 image, no TLS) | 0.115 MB | 1× |
+| `httpd:alpine` | 20.9 MB | ≈ 180× |
+| `nginx:alpine` | 28.8 MB | ≈ 250× |
 
-Compare download with download. The 360 KB figure is the unpacked image, so never set it against these numbers. Always add that Nginx and Apache do more.
+Compare download with download. On `linux/arm64`, FLith is a 129 KB download. The 360 KB figure is the unpacked `linux/amd64` image, so never set it against these numbers. Always add that Nginx and Apache do more.
 
 ## 2. Memory at idle and under load
 
@@ -20,7 +20,9 @@ Run the three containers with the same files, then record memory at idle, during
 docker stats --no-stream
 ```
 
-Publish only what you measure. Nothing in the repository supports a precise memory figure yet.
+Measured so far for FLith 2.0.0: about 8.9 MiB at rest (Docker container, default configuration, 256 threads, 4 cores). Nginx and Apache have not been measured, so do not publish a comparison yet.
+
+Executable sizes in v2.0.0: 148 KB on macOS (Apple Silicon), 337 KB on Windows, and 1.4 MB on Linux, where the C library is built in. Do not write "300 KB on every system".
 
 ## 3. Reproducible benchmark
 

@@ -28,7 +28,7 @@ FLith reste le même projet, avec les mêmes mainteneurs. Le code se trouve dés
 - **Supervision :** métriques Prometheus sur `/__flith/metrics` et état du serveur en JSON sur `/__flith/status`.
 - **Protection :** délais de lecture stricts contre les attaques slowloris, limitation de débit par IP, authentification Basic et contrôle des chemins d'accès.
 
-L'exécutable standard pèse environ 300 Ko. L'image Docker, construite à partir de `scratch`, pèse environ 360 Ko. FLith fonctionne sous Windows, Linux et macOS.
+L'image Docker, construite à partir de `scratch`, représente 115 Ko de téléchargement en `linux/amd64` (129 Ko en `linux/arm64`) et occupe environ 360 Ko une fois décompressée en `linux/amd64`. Au repos, le conteneur utilise environ 8,9 Mio de mémoire. L'exécutable standard pèse 148 Ko sous macOS, 337 Ko sous Windows et 1,4 Mo sous Linux, où la bibliothèque C est intégrée. FLith fonctionne sous Windows, Linux et macOS ; l'exécutable macOS précompilé est destiné à Apple Silicon.
 
 ## Disponibilité
 
