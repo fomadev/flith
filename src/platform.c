@@ -141,6 +141,35 @@ static void set_nonblocking(socket_t s, bool on) {
 #endif
 }
 
+/* Attend la fin d'un connect() non bloquant. */
+static bool wait_connected(socket_t s, int timeout_ms) {
+#ifdef _WIN32
+    /* Sous Windows, fd_set est une liste : la valeur de la socket n'a pas de limite. */
+    fd_set wfds, efds;
+    FD_ZERO(&wfds);
+    FD_ZERO(&efds);
+    FD_SET(s, &wfds);
+    FD_SET(s, &efds);
+    struct timeval tv;
+    tv.tv_sec = timeout_ms / 1000;
+    tv.tv_usec = (timeout_ms % 1000) * 1000;
+    if (select(0, NULL, &wfds, &efds, &tv) <= 0 || !FD_ISSET(s, &wfds)) return false;
+#else
+    /* poll() et non select() : FD_SET écrit hors de fd_set dès que le descripteur atteint 1024. */
+    uint64_t deadline = flith_now_ms() + (uint64_t)timeout_ms;
+    for (;;) {
+        uint64_t now = flith_now_ms();
+        struct pollfd pfd = { .fd = s, .events = POLLOUT, .revents = 0 };
+        int r = poll(&pfd, 1, now < deadline ? (int)(deadline - now) : 0);
+        if (r > 0) break;
+        if (r == 0 || errno != EINTR) return false;
+    }
+#endif
+    int err = 0;
+    socklen_t elen = sizeof(err);
+    return getsockopt(s, SOL_SOCKET, SO_ERROR, (char *)&err, &elen) == 0 && err == 0;
+}
+
 /* Connexion TCP sortante avec délai maximum (utilisée par le proxy et les health checks). */
 int flith_connect_tcp(const char *host, const char *port, int timeout_ms, socket_t *out) {
     struct addrinfo hints, *res = NULL, *ai;
@@ -162,32 +191,11 @@ int flith_connect_tcp(const char *host, const char *port, int timeout_ms, socket
 #else
         in_progress = (r != 0 && errno == EINPROGRESS);
 #endif
-        if (r == 0) {
+        if (r == 0 || (in_progress && wait_connected(s, timeout_ms))) {
             set_nonblocking(s, false);
             *out = s;
             rc = 0;
             break;
-        }
-        if (in_progress) {
-            fd_set wfds, efds;
-            FD_ZERO(&wfds);
-            FD_ZERO(&efds);
-            FD_SET(s, &wfds);
-            FD_SET(s, &efds);
-            struct timeval tv;
-            tv.tv_sec = timeout_ms / 1000;
-            tv.tv_usec = (timeout_ms % 1000) * 1000;
-            if (select((int)s + 1, NULL, &wfds, &efds, &tv) > 0 && FD_ISSET(s, &wfds)) {
-                int err = 0;
-                socklen_t elen = sizeof(err);
-                getsockopt(s, SOL_SOCKET, SO_ERROR, (char *)&err, &elen);
-                if (err == 0) {
-                    set_nonblocking(s, false);
-                    *out = s;
-                    rc = 0;
-                    break;
-                }
-            }
         }
         flith_socket_close(s);
     }

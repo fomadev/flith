@@ -21,6 +21,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef _WIN32
+    #include <sys/resource.h>
+    #include <fcntl.h>
+    #include <unistd.h>
+#endif
 
 static int g_run = 0, g_failed = 0;
 
@@ -454,6 +459,49 @@ static void test_forwarded_proto(void) {
     free(out);
 }
 
+/* Connexions sortantes, y compris quand le descripteur dépasse FD_SETSIZE (1024). */
+static void test_connect(void) {
+    printf("- connexion sortante\n");
+    CHECK(flith_net_init() == 0);
+    struct sockaddr_in a;
+    socklen_t al = sizeof(a);
+    memset(&a, 0, sizeof(a));
+    a.sin_family = AF_INET;
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    socket_t ls = socket(AF_INET, SOCK_STREAM, 0);
+    CHECK(bind(ls, (struct sockaddr *)&a, sizeof(a)) == 0 && listen(ls, 8) == 0);
+    CHECK(getsockname(ls, (struct sockaddr *)&a, &al) == 0);
+    char port[16];
+    snprintf(port, sizeof(port), "%d", ntohs(a.sin_port));
+
+    socket_t s = FLITH_INVALID_SOCKET;
+    CHECK(flith_connect_tcp("127.0.0.1", port, 2000, &s) == 0);
+    flith_socket_close(s);
+
+#ifndef _WIN32
+    struct rlimit rl;
+    if (getrlimit(RLIMIT_NOFILE, &rl) == 0 && rl.rlim_cur < 1200 &&
+        (rl.rlim_max == RLIM_INFINITY || rl.rlim_max >= 1200)) {
+        rl.rlim_cur = 1200;
+        setrlimit(RLIMIT_NOFILE, &rl);
+    }
+    static int fds[1100];
+    int n = 0;
+    while (n < 1100 && (fds[n] = open("/dev/null", O_RDONLY)) >= 0) n++;
+    if (n == 1100) {
+        CHECK(flith_connect_tcp("127.0.0.1", port, 2000, &s) == 0);
+        CHECK(s >= 1024);
+        flith_socket_close(s);
+    } else {
+        printf("  (ignoré : limite de descripteurs trop basse)\n");
+    }
+    while (n > 0) close(fds[--n]);
+#endif
+    flith_socket_close(ls);
+    CHECK(flith_connect_tcp("127.0.0.1", port, 500, &s) != 0);   /* plus personne n'écoute */
+    flith_net_cleanup();
+}
+
 static void test_strbuf(void) {
     printf("- tampon de texte\n");
     StrBuf sb;
@@ -479,6 +527,7 @@ int main(void) {
     test_https_config();
     test_forwarded_proto();
     test_strbuf();
+    test_connect();
     printf("\n%d vérifications, %d échec(s)\n", g_run, g_failed);
     return g_failed ? 1 : 0;
 }

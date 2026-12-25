@@ -19,6 +19,8 @@ The project follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PAT
 - `REQUEST_TIMEOUT` now applies to clients that send one byte at a time, in the
   headers or in the body. Such clients could hold every thread. A slow upload is
   still accepted as long as it averages 1 KB/s.
+- Fixed a stack overflow in the proxy on Linux and macOS when more than 1,024
+  file descriptors are open.
 
 ### Breaking changes
 - **LITH is now FLith.** The F stands for Fordima / FomaDev. There are no
