@@ -1,8 +1,8 @@
 <p align="center"><img src="../branding/flith-logo-light.png" alt="FLith" width="420"></p>
 
-# LITH becomes FLith: version 2.0.0 adds native HTTPS to a 300 KB web server
+# LITH becomes FLith: version 2.0.0 adds native HTTPS to a web server shipped as a 115 KB Docker image
 
-**[City], [release date].** FomaDev today releases FLith v2.0.0, a lightweight HTTP/1.1 web server and reverse proxy written in standard C11. This version gives the project a new name and adds native HTTPS through an optional Rust module.
+**Kinshasa, DRC, 25 December 2026.** FomaDev today releases FLith v2.0.0, a lightweight HTTP/1.1 web server and reverse proxy written in standard C11. This version gives the project a new name and adds native HTTPS through an optional Rust module.
 
 ## Why the name changes
 
@@ -28,7 +28,7 @@ FLith is the same project with the same maintainers. The code now lives at [gith
 - **Monitoring:** Prometheus metrics at `/__flith/metrics` and a JSON status page at `/__flith/status`.
 - **Protection:** strict read timeouts against slowloris attacks, per-IP rate limiting, Basic authentication and path traversal checks.
 
-The standard executable is about 300 KB. The Docker image, built from `scratch`, is about 360 KB. FLith runs on Windows, Linux and macOS.
+The Docker image, built from `scratch`, is a 115 KB download on `linux/amd64` (129 KB on `linux/arm64`) and takes about 360 KB once unpacked on `linux/amd64`. At rest, the container uses about 8.9 MiB of memory. The standard executable is 148 KB on macOS, 337 KB on Windows and 1.4 MB on Linux, where the C library is built in. FLith runs on Windows, Linux and macOS; the prebuilt macOS executable is for Apple Silicon.
 
 ## Availability
 
@@ -36,6 +36,6 @@ FLith v2.0.0 is available from [GitHub Releases](https://github.com/fomadev/flit
 
 The source code is public under the Fordima Public License. Using the compiled executables is free, including in companies. Commercial redistribution and some other uses require authorization; the LICENSE file gives the exact terms.
 
-**About FomaDev.** FomaDev develops FLith and is part of Fordima. [Confirm or complete.]
+**About FomaDev.** FomaDev develops FLith and is part of Fordima. FomaDev is an independent software publisher and lab based in Kinshasa, dedicated to building lightweight, high-performance infrastructure, database and development tools.
 
-**Contact:** [name, email]
+**Contact:** [github.com/fomadev/flith/issues](https://github.com/fomadev/flith/issues)

@@ -44,8 +44,9 @@ own computer or on a server on the Internet.
 
 What makes it special:
 
-- **It is tiny**: a single executable file of about 300 KB, using a few
-  megabytes of memory.
+- **It is tiny**: the Docker image is a 115 KB download. The 2.0.0
+  executable is 148 KB on macOS, 337 KB on Windows and 1.4 MB on Linux, where
+  the C library is built in. It uses about 9 MB of memory at rest.
 - **It needs nothing else**: no Node.js, no Python, no library to install.
   Copy it, run it, it works.
 - **It runs everywhere**: Windows, Linux, macOS, Raspberry Pi, Docker.
@@ -64,7 +65,7 @@ What makes it special:
 | Spread traffic over several copies of my application | Load balancing with failure detection |
 | Protect a page with a password | `AUTH=/admin user:password` |
 | Monitor my server | Statistics pages, Prometheus/Grafana format |
-| Deploy to the cloud | ≈ 360 KB Docker image |
+| Deploy to the cloud | Docker image: 115 KB to download, ≈ 360 KB unpacked |
 
 ### 0.3 What FLith does not do (yet)
 
@@ -323,8 +324,8 @@ on the first build, along with the target that gcc needs on Windows. Without
 rustup (MSYS2's `mingw-w64-x86_64-rust`, Linux distributions), the installed
 `cargo` is used. The first build downloads the Rust
 dependencies (versions pinned by `tls/Cargo.lock`) and takes one or two
-minutes; the next ones are instant. The executable grows from about 300 KB to
-about 1.5 MB. Without `TLS=1`, none of this is involved.
+minutes; the next ones are instant. On Windows, the executable grows from about
+340 KB to about 1.5 MB. Without `TLS=1`, none of this is involved.
 
 ### 2.4 With Docker
 
@@ -1380,8 +1381,9 @@ block in a server configured with a certificate (for example through `certbot`).
 ### 12.5 Deploying with Docker
 
 The provided `Dockerfile` builds FLith as a static executable and produces a
-**`scratch`** (empty) image that only contains FLith and the site: about
-**360 KB**, with no shell or operating system to update.
+**`scratch`** (empty) image that only contains FLith and the site: a
+**115 KB** download on `linux/amd64` (129 KB on `linux/arm64`), about 360 KB
+once unpacked, with no shell or operating system to update.
 
 The official image is published on Docker Hub as **`fomadev0/flith`**, for
 `linux/amd64` and `linux/arm64`, every time a version is released:
@@ -1730,7 +1732,7 @@ numbers were dropped: the project, then called LITH, started again cleanly at
 | Monitoring dashboard | `/__flith/status` (JSON), protected |
 | Prometheus metrics | `/__flith/metrics` |
 | Zero-copy (`sendfile`) | on Linux |
-| Containerization | `scratch` image ≈ 360 KB + health check, published on Docker Hub |
+| Containerization | `scratch` image (115 KB to download) + health check, published on Docker Hub |
 
 **Delivered in 2.0.0**: the new name, FLith, and **native HTTPS** (`make TLS=1` option, Rust module +
 rustls, see 16.4), with HTTP → HTTPS redirect and HSTS.
@@ -1780,9 +1782,9 @@ Why **not** rewrite everything:
 - The 1.0.0 C code is now modular, tested (unit, integration,
   AddressSanitizer, UBSan) and dependency-free. A rewrite would start from
   scratch and delay the real new features accordingly.
-- FLith's identity is lightness and portability: a 300 KB executable that
-  builds with any C compiler, down to small embedded devices (routers,
-  connected objects). A Rust equivalent is larger and requires a heavier
+- FLith's identity is lightness and portability: a 115 KB Docker image and
+  a small executable that builds with any C compiler, down to small embedded
+  devices (routers, connected objects). A Rust equivalent is larger and requires a heavier
   toolchain, less available on those targets.
 - The classic risks of C (buffer overflows, leaks) are contained here by a
   simple architecture, bounded functions, strict input validation and tests

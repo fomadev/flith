@@ -2,7 +2,7 @@
 
 Attach `images/linkedin-1200x627.png`. Put the link in the post or in the first comment, as you prefer.
 
-**Image alt text:** A web server image you download in about 110 KB, compared with httpd:alpine at 20.9 MB and nginx:alpine at 28.8 MB. FLith v2.0.0 logo.
+**Image alt text:** A web server image you download in about 115 KB, compared with httpd:alpine at 20.9 MB and nginx:alpine at 28.8 MB. FLith v2.0.0 logo.
 
 ## Post
 
@@ -12,7 +12,7 @@ How much web server does a small service actually need?
 Compressed Docker images, linux/amd64:
 ▪️ nginx:alpine: 28.8 MB
 ▪️ httpd:alpine: 20.9 MB
-▪️ FLith: 0.11 MB
+▪️ FLith: 0.115 MB
 
 Today we are releasing FLith v2.0.0, the project previously known as LITH. The F stands for Fordima / FomaDev.
 
@@ -37,4 +37,4 @@ What is the smallest service you run behind a full-size web server?
 #DevOps #SoftwareArchitecture #Docker #RustLang #CProgramming
 ```
 
-**Source for the sizes:** Docker Hub, 25 December 2026, compressed size, `linux/amd64`. The FLith figure is the published 1.0.0 image (108,362 bytes), without the TLS module. Measure again once v2.0.0 is published.
+**Source for the sizes:** Docker Hub, 25 December 2026, compressed size, `linux/amd64`. The FLith figure is the published 2.0.0 image (115,464 bytes; 129,140 bytes on `linux/arm64`), without the TLS module.

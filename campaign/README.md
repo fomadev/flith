@@ -14,8 +14,8 @@
 ## Before publishing
 
 - [x] Rename LITH to FLith in the code and set the version to 2.0.0 (branch `rename/flith-2.0.0`)
-- [ ] Merge that branch and add the release date to `CHANGELOG.md`
-- [ ] Push the `v2.0.0` tag, which publishes the executables and `fomadev0/flith` on Docker Hub
-- [ ] Push `branding/` to `main`, so the GitHub and Dev.to images load
-- [ ] Measure the v2.0.0 executable and image sizes again
-- [ ] Fill in the bracketed fields in the press releases
+- [x] Merge that branch and add the release date to `CHANGELOG.md`
+- [x] Push the `v2.0.0` tag, which publishes the executables and `fomadev0/flith` on Docker Hub
+- [x] Push `branding/` to `main`, so the GitHub and Dev.to images load
+- [x] Measure the v2.0.0 executable and image sizes again
+- [x] Fill in the bracketed fields in the press releases
