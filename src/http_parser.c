@@ -415,7 +415,7 @@ static const char *MONTHS[] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul",
 
 void http_format_date(time_t t, char *out, size_t size) {
     struct tm tm;
-    lith_gmtime(t, &tm);
+    flith_gmtime(t, &tm);
     snprintf(out, size, "%s, %02d %s %04d %02d:%02d:%02d GMT",
              DAYS[tm.tm_wday % 7], tm.tm_mday, MONTHS[tm.tm_mon % 12], tm.tm_year + 1900,
              tm.tm_hour, tm.tm_min, tm.tm_sec);
@@ -439,7 +439,7 @@ time_t http_parse_date(const char *s) {
     tm.tm_hour = h;
     tm.tm_min = m;
     tm.tm_sec = sec;
-    return lith_timegm(&tm);
+    return flith_timegm(&tm);
 }
 
 static bool parse_i64(const char *s, size_t n, int64_t *out) {

@@ -4,7 +4,7 @@
  */
 
 #include "cache.h"
-#include "lith_crypto.h"
+#include "flith_crypto.h"
 #include "logger.h"
 
 #include <stdio.h>
@@ -55,7 +55,7 @@ static void evict_locked(size_t need) {
             for (CacheEntry *e = g_table[b]; e; e = e->hnext)
                 if (e->refcount == 0 && (!victim || e->last_used < victim->last_used)) victim = e;
         if (!victim) return;
-        lith_log(LOG_DEBUG, "Cache: éviction de %s", victim->path);
+        flith_log(LOG_DEBUG, "Cache: éviction de %s", victim->path);
         detach_locked(victim);
     }
 }
@@ -93,7 +93,7 @@ void cache_destroy(void) {
     pthread_mutex_unlock(&g_mu);
 }
 
-CacheEntry *cache_acquire(const char *path, const lith_stat_t *st, bool *hit) {
+CacheEntry *cache_acquire(const char *path, const flith_stat_t *st, bool *hit) {
     *hit = false;
     if (st->size < 0 || (size_t)st->size > g_max_file || g_max_total == 0) return NULL;
 
@@ -107,13 +107,13 @@ CacheEntry *cache_acquire(const char *path, const lith_stat_t *st, bool *hit) {
         return e;
     }
     if (e) {
-        lith_log(LOG_DEBUG, "Cache: %s modifié sur le disque, rechargement", path);
+        flith_log(LOG_DEBUG, "Cache: %s modifié sur le disque, rechargement", path);
         detach_locked(e);
     }
     pthread_mutex_unlock(&g_mu);
 
     /* Lecture du fichier hors verrou pour ne bloquer personne pendant l'accès disque. */
-    FILE *f = lith_fopen(path, "rb");
+    FILE *f = flith_fopen(path, "rb");
     if (!f) return NULL;
     size_t size = (size_t)st->size;
     unsigned char *data = (unsigned char *)malloc(size ? size : 1);
@@ -176,7 +176,7 @@ bool cache_ensure_gzip(CacheEntry *e) {
     if (done) return usable;
 
     size_t gz_size = 0;
-    unsigned char *gz = lith_gzip(e->data, e->size, &gz_size);
+    unsigned char *gz = flith_gzip(e->data, e->size, &gz_size);
 
     pthread_mutex_lock(&g_mu);
     if (!e->gz_done) {

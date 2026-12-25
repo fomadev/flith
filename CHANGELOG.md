@@ -1,25 +1,47 @@
 # Changelog
 
-All notable changes to LITH are listed here.
+All notable changes to FLith (called LITH before 2.0.0) are listed here.
 The project follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PATCH`.
 
 ## [Unreleased]
 
+## [2.0.0]
+
+### Breaking changes
+- **LITH is now FLith.** The F stands for Fordima / FomaDev. There are no
+  aliases for the old names:
+
+  | | 1.0.0 | 2.0.0 |
+  |---|---|---|
+  | Command | `lith` | `flith` |
+  | Default configuration file | `lith.conf` | `flith.conf` |
+  | Default PID and log files | `lith.pid`, `lith.log` | `flith.pid`, `flith.log` |
+  | Internal routes | `/__lith/*` | `/__flith/*` |
+  | Prometheus metrics | `lith_*` | `flith_*` |
+  | `Server` header | `LITH/1.0.0` | `FLith/2.0.0` |
+  | Docker image | `fomadev0/lith` | `fomadev0/flith` |
+  | Repository | `fomadev/lith` | `fomadev/flith` |
+
+  To upgrade, rename your configuration file, then update your service scripts,
+  health probes, Prometheus targets, dashboards and alerts. The configuration
+  keys are unchanged.
+
 ### Added
+- New logo and icon (`branding/`).
 - **Native HTTPS, as a build option**: `make TLS=1`. Encryption is handled by a
   small Rust module (`tls/`, **rustls** library, *ring* crypto provider) built
-  as a static library and called through a minimal C API (`tls/lith_tls.h`).
+  as a static library and called through a minimal C API (`tls/flith_tls.h`).
   Without `TLS=1`, the executable stays 100% C with no dependencies, and its
   behavior is unchanged.
 - New configuration keys: `TLS_PORT` (HTTPS port, in addition to `PORT`),
   `TLS_CERT` / `TLS_KEY` (PEM certificate and key), `TLS_REDIRECT`
-  (`301`/`308` redirect from HTTP to HTTPS, except `/__lith/health` and
+  (`301`/`308` redirect from HTTP to HTTPS, except `/__flith/health` and
   `/.well-known/acme-challenge/`) and `HSTS` (`Strict-Transport-Security`).
 - TLS 1.2 and 1.3, ALPN `http/1.1`, session resumption; every feature
   (files, gzip, Range, keep-alive, proxy, live reload over `wss://`,
   statistics) works over HTTPS, with the same anti-slowloris timeouts,
   handshake included.
-- `lith check` actually loads the certificate and key and explains errors;
+- `flith check` actually loads the certificate and key and explains errors;
   an executable built without HTTPS rejects `TLS_PORT` instead of ignoring it.
 - HTTPS integration tests (self-signed certificate generated on the fly, never
   stored in the repository), unit tests for the configuration and the proxy;
@@ -28,15 +50,15 @@ The project follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PAT
   live reload frame after a file change, `RATE_LIMIT` and `Retry-After`,
   `STATUS_AUTH`, `CSP`, `CACHE_CONTROL`, `LOG_FILE`.
 - `make distclean` also removes the Rust build.
-- Official Docker image on Docker Hub, **`fomadev0/lith`**, for `linux/amd64`
+- Official Docker image on Docker Hub, **`fomadev0/flith`**, for `linux/amd64`
   and `linux/arm64`: every `v*` tag builds and tests it, pushes the
   `X.Y.Z`, `X.Y` and `latest` tags, then adds the `docker pull` command to the
-  GitHub Release notes. Pre-releases (`v1.1.0-rc.1`) only get their exact tag.
+  GitHub Release notes. Pre-releases (`v2.1.0-rc.1`) only get their exact tag.
 
 ### Changed
 - Reverse proxy: `X-Forwarded-Proto` is `https` when the visitor came in over
   HTTPS (it was always `http` before).
-- Internal: all I/O of a client connection goes through `LithStream`
+- Internal: all I/O of a client connection goes through `FlithStream`
   (`src/tls.c`), which picks between the raw socket and the TLS session.
 - Switching between `make` and `make TLS=1` relinks without `make clean`;
   TLS objects are stored in `build/tls/`.

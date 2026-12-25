@@ -7,8 +7,8 @@
  * server.h — Cœur du serveur : connexions, pool de threads, réponses HTTP.
  */
 
-#ifndef LITH_SERVER_H
-#define LITH_SERVER_H
+#ifndef FLITH_SERVER_H
+#define FLITH_SERVER_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -18,7 +18,7 @@
 
 /* Une connexion TCP cliente et l'état de la requête en cours. */
 typedef struct {
-    LithStream   io;             /* socket + session TLS éventuelle (HTTPS) */
+    FlithStream   io;             /* socket + session TLS éventuelle (HTTPS) */
     char         ip[64];
     int          requests_served;
 
@@ -29,9 +29,9 @@ typedef struct {
     bool         keep_alive;     /* décidé au moment d'envoyer les en-têtes */
     bool         force_close;    /* fermer après cette réponse */
     bool         detached;       /* socket confiée à un autre thread (WebSocket) */
-} LithConn;
+} FlithConn;
 
-static inline bool conn_is_https(const LithConn *c) { return lith_stream_is_tls(&c->io); }
+static inline bool conn_is_https(const FlithConn *c) { return flith_stream_is_tls(&c->io); }
 
 /* En-têtes supplémentaires d'une réponse. */
 typedef struct {
@@ -40,14 +40,14 @@ typedef struct {
 } RespHeaders;
 
 void resp_init(RespHeaders *h);
-void resp_add(RespHeaders *h, const char *name, const char *fmt, ...) LITH_PRINTF(3, 4);
+void resp_add(RespHeaders *h, const char *name, const char *fmt, ...) FLITH_PRINTF(3, 4);
 
 /* content_length < 0 : pas de Content-Length (la connexion sera fermée après le corps). */
-int  resp_send_head(LithConn *c, int status, const RespHeaders *extra, long long content_length);
-int  resp_send_body(LithConn *c, const void *data, size_t len);
-int  resp_send(LithConn *c, int status, const char *content_type, const void *body, size_t len, const RespHeaders *extra);
-void resp_error(LithConn *c, int status, const char *detail);
-void resp_error_ex(LithConn *c, int status, const char *detail, const RespHeaders *extra);
+int  resp_send_head(FlithConn *c, int status, const RespHeaders *extra, long long content_length);
+int  resp_send_body(FlithConn *c, const void *data, size_t len);
+int  resp_send(FlithConn *c, int status, const char *content_type, const void *body, size_t len, const RespHeaders *extra);
+void resp_error(FlithConn *c, int status, const char *detail);
+void resp_error_ex(FlithConn *c, int status, const char *detail, const RespHeaders *extra);
 
 /* Cycle de vie */
 int  server_run(void);
@@ -55,4 +55,4 @@ void server_request_stop(void);
 bool server_stopping(void);
 bool server_is_busy(void);
 
-#endif /* LITH_SERVER_H */
+#endif /* FLITH_SERVER_H */

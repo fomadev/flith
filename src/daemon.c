@@ -20,9 +20,9 @@
     #include <sys/stat.h>
 #endif
 
-int lith_daemonize(void) {
+int flith_daemonize(void) {
 #ifdef _WIN32
-    lith_log(LOG_WARN, "Le mode démon n'existe pas sous Windows : LITH reste au premier plan.");
+    flith_log(LOG_WARN, "Le mode démon n'existe pas sous Windows : FLith reste au premier plan.");
     return -1;
 #else
     fflush(stdout);
@@ -53,17 +53,17 @@ int lith_daemonize(void) {
 #endif
 }
 
-bool lith_pidfile_write(const char *path) {
+bool flith_pidfile_write(const char *path) {
     if (!path || !path[0]) return true;
-    FILE *f = lith_fopen(path, "w");
+    FILE *f = flith_fopen(path, "w");
     if (!f) return false;
-    fprintf(f, "%ld\n", lith_getpid());
+    fprintf(f, "%ld\n", flith_getpid());
     fclose(f);
     return true;
 }
 
-long lith_pidfile_read(const char *path) {
-    FILE *f = lith_fopen(path, "r");
+long flith_pidfile_read(const char *path) {
+    FILE *f = flith_fopen(path, "r");
     if (!f) return -1;
     long pid = -1;
     if (fscanf(f, "%ld", &pid) != 1) pid = -1;
@@ -71,26 +71,26 @@ long lith_pidfile_read(const char *path) {
     return pid > 0 ? pid : -1;
 }
 
-void lith_pidfile_remove(const char *path) {
+void flith_pidfile_remove(const char *path) {
     if (path && path[0]) remove(path);
 }
 
-int lith_stop_daemon(const char *pid_path) {
+int flith_stop_daemon(const char *pid_path) {
 #ifdef _WIN32
     (void)pid_path;
-    fprintf(stderr, "`lith stop` n'est disponible que sous Linux/macOS.\n"
-                    "Sous Windows : Ctrl+C dans la fenêtre de LITH, ou `taskkill /IM lith.exe`.\n");
+    fprintf(stderr, "`flith stop` n'est disponible que sous Linux/macOS.\n"
+                    "Sous Windows : Ctrl+C dans la fenêtre de FLith, ou `taskkill /IM flith.exe`.\n");
     return 1;
 #else
-    long pid = lith_pidfile_read(pid_path);
+    long pid = flith_pidfile_read(pid_path);
     if (pid <= 0) {
-        fprintf(stderr, "Aucun fichier PID valide trouvé (%s). LITH tourne-t-il en mode démon ?\n", pid_path);
+        fprintf(stderr, "Aucun fichier PID valide trouvé (%s). FLith tourne-t-il en mode démon ?\n", pid_path);
         return 1;
     }
     if (kill((pid_t)pid, SIGTERM) != 0) {
         if (errno == ESRCH) {
             fprintf(stderr, "Le processus %ld n'existe plus. Suppression du fichier PID obsolète.\n", pid);
-            lith_pidfile_remove(pid_path);
+            flith_pidfile_remove(pid_path);
             return 0;
         }
         fprintf(stderr, "Impossible d'arrêter le processus %ld (permissions ?).\n", pid);
@@ -100,12 +100,12 @@ int lith_stop_daemon(const char *pid_path) {
     fflush(stdout);
     for (int i = 0; i < 100; i++) {         /* attend jusqu'à 10 secondes */
         if (kill((pid_t)pid, 0) != 0) {
-            printf("\nLITH est arrêté.\n");
-            lith_pidfile_remove(pid_path);
+            printf("\nFLith est arrêté.\n");
+            flith_pidfile_remove(pid_path);
             return 0;
         }
         if (i % 10 == 0) { printf("."); fflush(stdout); }
-        lith_sleep_ms(100);
+        flith_sleep_ms(100);
     }
     printf("\nLe processus ne s'est pas arrêté dans les temps.\n");
     return 1;

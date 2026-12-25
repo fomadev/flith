@@ -1,6 +1,16 @@
-# LITH — Light HTTP Server
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="branding/flith-logo-dark.svg">
+    <img src="branding/flith-logo-light.svg" alt="FLith" width="420">
+  </picture>
+</p>
 
-**LITH** is a lightweight, fast and secure web server written in **standard C11**,
+# FLith — Light HTTP Server
+
+> FLith was called **LITH** before version 2.0.0. Upgrading? See the
+> [breaking changes](CHANGELOG.md).
+
+**FLith** is a lightweight, fast and secure web server written in **standard C11**,
 with **no external dependencies**. A single small executable (≈ 300 KB) is all
 you need to publish a website, develop locally with automatic browser reload,
 or put an application (Node.js, Python, Go...) behind a reverse proxy.
@@ -8,9 +18,9 @@ or put an application (Node.js, Python, Go...) behind a reverse proxy.
 It works the same way on **Windows**, **Linux** and **macOS**.
 
 ```text
-lith init my-site
+flith init my-site
 cd my-site
-lith start
+flith start
 → http://localhost:8090
 ```
 
@@ -19,7 +29,7 @@ lith start
 
 ---
 
-## Why LITH?
+## Why FLith?
 
 | | |
 |---|---|
@@ -31,7 +41,7 @@ lith start
 | **Complete** | Reverse proxy, load balancing, WebSocket, live reload, Prometheus metrics |
 | **Tested** | Unit + integration tests, under sanitizers, CI on 3 operating systems + Docker |
 
-## Features in 1.0.0
+## Features in 2.0.0
 
 - **Static files**: in-memory LRU cache, **gzip** compression, `ETag`/`304`,
   **Range** requests (video), directory listing, **SPA** mode, custom error pages.
@@ -40,9 +50,9 @@ lith start
   `Content-Security-Policy`, **CORS**, `.env`/`.git` blocked.
 - **Reverse proxy**: `PROXY=/api http://127.0.0.1:3000`, several backends in
   **round-robin**, automatic failover and **health checks**.
-- **Development**: `lith start --dev` reloads the browser on every change (WebSocket).
-- **Monitoring**: `/__lith/health`, `/__lith/status` (JSON), `/__lith/metrics` (Prometheus).
-- **Operations**: daemon mode + `lith stop`, access log, graceful shutdown, Docker.
+- **Development**: `flith start --dev` reloads the browser on every change (WebSocket).
+- **Monitoring**: `/__flith/health`, `/__flith/status` (JSON), `/__flith/metrics` (Prometheus).
+- **Operations**: daemon mode + `flith stop`, access log, graceful shutdown, Docker.
 - **HTTPS (`make TLS=1` option)**: `TLS_PORT`, PEM certificates (Let's Encrypt), `TLS_REDIRECT`, `HSTS`,
   `X-Forwarded-Proto: https` sent to backends. Without the option, the core stays 100% C with no dependencies.
 
@@ -52,16 +62,16 @@ lith start
 
 ### Download an executable
 Get the archive for your system from the
-[GitHub Releases](https://github.com/fomadev/lith/releases), extract it, and
-run `bin/lith` (or `bin\lith.exe`).
+[GitHub Releases](https://github.com/fomadev/flith/releases), extract it, and
+run `bin/flith` (or `bin\flith.exe`).
 
 ### Build it yourself
 You need a C11 compiler (`gcc`/`clang`, or **MinGW-w64** on Windows) and `make`.
 
 ```bash
-git clone https://github.com/fomadev/lith.git
-cd lith
-make            # builds bin/lith (or bin/lith.exe)
+git clone https://github.com/fomadev/flith.git
+cd flith
+make            # builds bin/flith (or bin/flith.exe)
 make test       # unit tests
 ```
 
@@ -75,33 +85,33 @@ make TLS=1 test
 
 ### Docker
 
-Ready-made image on [Docker Hub](https://hub.docker.com/r/fomadev0/lith)
+Ready-made image on [Docker Hub](https://hub.docker.com/r/fomadev0/flith)
 (`linux/amd64` and `linux/arm64`, ≈ 340 KB):
 
 ```bash
-docker run -p 8090:8090 -v "$PWD/public:/srv/public:ro" fomadev0/lith
+docker run -p 8090:8090 -v "$PWD/public:/srv/public:ro" fomadev0/flith
 ```
 
-Or build it yourself: `docker build -t lith .`
+Or build it yourself: `docker build -t flith .`
 
 ---
 
 ## Usage
 
 ```bash
-lith start                  # start with lith.conf (port 8090 by default)
-lith start 8080             # another port
-lith start --dev            # automatic browser reload
-lith start -r ./dist        # serve another folder
-lith start -d               # in the background (Linux/macOS), then: lith stop
-lith check                  # check the configuration
-lith health                 # test a running server
-lith help                   # all commands
+flith start                  # start with flith.conf (port 8090 by default)
+flith start 8080             # another port
+flith start --dev            # automatic browser reload
+flith start -r ./dist        # serve another folder
+flith start -d               # in the background (Linux/macOS), then: flith stop
+flith check                  # check the configuration
+flith health                 # test a running server
+flith help                   # all commands
 ```
 
 ## Configuration at a glance
 
-Everything is set in `lith.conf` (created by `lith init`), in `KEY=VALUE` format:
+Everything is set in `flith.conf` (created by `flith init`), in `KEY=VALUE` format:
 
 ```ini
 PORT=8090
@@ -122,7 +132,7 @@ HSTS=31536000
 ```
 
 The full list of settings (more than 35) is described in
-[chapter 5 of the documentation](DOCUMENTATION.md#chapter-5--the-lithconf-configuration-file).
+[chapter 5 of the documentation](DOCUMENTATION.md#chapter-5--the-flithconf-configuration-file).
 
 ---
 
@@ -135,7 +145,7 @@ tls/       optional HTTPS module in Rust (rustls), built with make TLS=1
 tests/     unit tests (C) and integration tests (bash + curl)
 public/    sample site served by default
 docker/    Docker image configuration
-lith.conf  commented configuration
+flith.conf  commented configuration
 ```
 
 ## Documentation

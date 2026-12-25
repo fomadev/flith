@@ -17,7 +17,7 @@
 #include "handlers.h"
 #include "config.h"
 #include "cache.h"
-#include "lith_crypto.h"
+#include "flith_crypto.h"
 #include "logger.h"
 #include "metrics.h"
 #include "strbuf.h"
@@ -39,11 +39,11 @@
 #define LIVERELOAD_MAX_HTML (16 * 1024 * 1024)
 #define AUTOINDEX_MAX_ITEMS 10000
 
-static void serve_file(LithConn *c, HttpRequest *req, const char *fs_path, const lith_stat_t *st);
+static void serve_file(FlithConn *c, HttpRequest *req, const char *fs_path, const flith_stat_t *st);
 
 /* ---------------------------------------------------------------------- */
 
-static void make_etag(const lith_stat_t *st, char *out, size_t size) {
+static void make_etag(const flith_stat_t *st, char *out, size_t size) {
     snprintf(out, size, "W/\"%llx-%llx\"", (unsigned long long)st->size, (unsigned long long)st->mtime);
 }
 
@@ -74,7 +74,7 @@ static void add_file_headers(RespHeaders *h, const char *mime, const char *etag,
 }
 
 /* Envoie `length` octets du fichier à partir de `offset`. */
-static int stream_file(LithConn *c, FILE *f, int64_t offset, int64_t length) {
+static int stream_file(FlithConn *c, FILE *f, int64_t offset, int64_t length) {
     if (c->req && c->req->is_head) return 0;
     if (length <= 0) return 0;
 
@@ -94,7 +94,7 @@ static int stream_file(LithConn *c, FILE *f, int64_t offset, int64_t length) {
         return 0;
     }
 #endif
-    if (lith_fseek64(f, offset) != 0) { c->force_close = true; return -1; }
+    if (flith_fseek64(f, offset) != 0) { c->force_close = true; return -1; }
     char *buf = (char *)malloc(STREAM_CHUNK);
     if (!buf) { c->force_close = true; return -1; }
     int64_t left = length;
@@ -111,7 +111,7 @@ static int stream_file(LithConn *c, FILE *f, int64_t offset, int64_t length) {
 }
 
 static unsigned char *read_whole_file(const char *path, int64_t size, size_t *out_len) {
-    FILE *f = lith_fopen(path, "rb");
+    FILE *f = flith_fopen(path, "rb");
     if (!f) return NULL;
     unsigned char *buf = (unsigned char *)malloc((size_t)size + 1);
     if (!buf) { fclose(f); return NULL; }
@@ -123,15 +123,15 @@ static unsigned char *read_whole_file(const char *path, int64_t size, size_t *ou
     return buf;
 }
 
-static void not_found(LithConn *c, HttpRequest *req) {
+static void not_found(FlithConn *c, HttpRequest *req) {
     if (g_config.spa_fallback) {
         /* Une route d'application (/profil/42) n'a pas d'extension, un fichier manquant (/logo.png) si. */
         const char *last = strrchr(req->path, '/');
         if (!strchr(last ? last : req->path, '.')) {
-            char fs[LITH_PATH_MAX * 2];
+            char fs[FLITH_PATH_MAX * 2];
             snprintf(fs, sizeof(fs), "%s/%s", g_config.public_dir, g_config.index_file);
-            lith_stat_t st;
-            if (lith_stat(fs, &st) == 0 && st.is_file) {
+            flith_stat_t st;
+            if (flith_stat(fs, &st) == 0 && st.is_file) {
                 serve_file(c, req, fs, &st);
                 return;
             }
@@ -166,19 +166,19 @@ static void human_size(int64_t size, char *out, size_t n) {
     else snprintf(out, n, "%.1f %s", v, units[u]);
 }
 
-static void serve_autoindex(LithConn *c, HttpRequest *req, const char *fs_dir) {
-    lith_dir_t *d = lith_dir_open(fs_dir);
+static void serve_autoindex(FlithConn *c, HttpRequest *req, const char *fs_dir) {
+    flith_dir_t *d = flith_dir_open(fs_dir);
     if (!d) { resp_error(c, 404, NULL); return; }
 
     DirItem *items = NULL;
     size_t count = 0, cap = 0;
     const char *name;
-    while ((name = lith_dir_next(d)) != NULL && count < AUTOINDEX_MAX_ITEMS) {
+    while ((name = flith_dir_next(d)) != NULL && count < AUTOINDEX_MAX_ITEMS) {
         if (g_config.hide_dotfiles && name[0] == '.') continue;
-        char full[LITH_PATH_MAX * 2];
+        char full[FLITH_PATH_MAX * 2];
         snprintf(full, sizeof(full), "%s/%s", fs_dir, name);
-        lith_stat_t st;
-        if (lith_stat(full, &st) != 0) continue;
+        flith_stat_t st;
+        if (flith_stat(full, &st) != 0) continue;
         if (count == cap) {
             cap = cap ? cap * 2 : 64;
             DirItem *n = (DirItem *)realloc(items, cap * sizeof(DirItem));
@@ -194,7 +194,7 @@ static void serve_autoindex(LithConn *c, HttpRequest *req, const char *fs_dir) {
         items[count].mtime = st.mtime;
         count++;
     }
-    lith_dir_close(d);
+    flith_dir_close(d);
     if (count) qsort(items, count, sizeof(DirItem), dir_item_cmp);
 
     char title[HTTP_MAX_PATH * 6];
@@ -225,14 +225,14 @@ static void serve_autoindex(LithConn *c, HttpRequest *req, const char *fs_dir) {
         if (items[i].is_dir) snprintf(size, sizeof(size), "-");
         else human_size(items[i].size, size, sizeof(size));
         struct tm tm;
-        lith_localtime(items[i].mtime, &tm);
+        flith_localtime(items[i].mtime, &tm);
         strftime(date, sizeof(date), "%Y-%m-%d %H:%M", &tm);
         sb_printf(&sb, "<tr><td><a href=\"%s%s\">%s%s</a></td><td class=\"r\">%s</td><td class=\"r\">%s</td></tr>\n",
                   href, items[i].is_dir ? "/" : "", esc, items[i].is_dir ? "/" : "", size, date);
         free(items[i].name);
     }
     free(items);
-    sb_printf(&sb, "</table>\n<footer>%s</footer>\n</main>\n</body>\n</html>\n", LITH_SERVER_NAME);
+    sb_printf(&sb, "</table>\n<footer>%s</footer>\n</main>\n</body>\n</html>\n", FLITH_SERVER_NAME);
 
     size_t len = 0;
     char *html = sb_take(&sb, &len);
@@ -248,7 +248,7 @@ static void serve_autoindex(LithConn *c, HttpRequest *req, const char *fs_dir) {
 /* Envoi d'un fichier                                                      */
 /* ---------------------------------------------------------------------- */
 
-static void serve_html_with_livereload(LithConn *c, const char *fs_path, const lith_stat_t *st, const char *mime) {
+static void serve_html_with_livereload(FlithConn *c, const char *fs_path, const flith_stat_t *st, const char *mime) {
     if (st->size > LIVERELOAD_MAX_HTML) { resp_error(c, 500, "HTML file too large for live reload."); return; }
     size_t len = 0;
     unsigned char *html = read_whole_file(fs_path, st->size, &len);
@@ -275,7 +275,7 @@ static void serve_html_with_livereload(LithConn *c, const char *fs_path, const l
     free(out);
 }
 
-static void serve_file(LithConn *c, HttpRequest *req, const char *fs_path, const lith_stat_t *st) {
+static void serve_file(FlithConn *c, HttpRequest *req, const char *fs_path, const flith_stat_t *st) {
     const char *mime = http_mime_type(fs_path);
     char etag[64], lastmod[40];
     make_etag(st, etag, sizeof(etag));
@@ -322,7 +322,7 @@ static void serve_file(LithConn *c, HttpRequest *req, const char *fs_path, const
                 return;
             }
             if (r > 0) {
-                FILE *f = lith_fopen(fs_path, "rb");
+                FILE *f = flith_fopen(fs_path, "rb");
                 if (!f) { resp_error(c, 500, NULL); return; }
                 RespHeaders h;
                 resp_init(&h);
@@ -375,7 +375,7 @@ static void serve_file(LithConn *c, HttpRequest *req, const char *fs_path, const
         unsigned char *raw = read_whole_file(fs_path, st->size, &raw_len);
         if (raw) {
             size_t gz_len = 0;
-            unsigned char *gz = lith_gzip(raw, raw_len, &gz_len);
+            unsigned char *gz = flith_gzip(raw, raw_len, &gz_len);
             const unsigned char *data = raw;
             size_t len = raw_len;
             if (gz && gz_len < raw_len) {
@@ -394,7 +394,7 @@ static void serve_file(LithConn *c, HttpRequest *req, const char *fs_path, const
     }
 
     /* 5. Envoi direct depuis le disque. */
-    FILE *f = lith_fopen(fs_path, "rb");
+    FILE *f = flith_fopen(fs_path, "rb");
     if (!f) { resp_error(c, 403, NULL); return; }
     if (resp_send_head(c, 200, &h, st->size) == 0)
         stream_file(c, f, 0, st->size);
@@ -405,13 +405,13 @@ static void serve_file(LithConn *c, HttpRequest *req, const char *fs_path, const
 
 /* ---------------------------------------------------------------------- */
 
-void static_serve(LithConn *c, HttpRequest *req) {
+void static_serve(FlithConn *c, HttpRequest *req) {
     if (g_config.hide_dotfiles && http_path_has_hidden_segment(req->path)) {
         resp_error(c, 404, NULL);
         return;
     }
 
-    char fs[LITH_PATH_MAX + HTTP_MAX_PATH + 8];
+    char fs[FLITH_PATH_MAX + HTTP_MAX_PATH + 8];
     int n = snprintf(fs, sizeof(fs), "%s%s", g_config.public_dir, req->path);
     if (n < 0 || (size_t)n >= sizeof(fs)) { resp_error(c, 414, NULL); return; }
 
@@ -420,8 +420,8 @@ void static_serve(LithConn *c, HttpRequest *req) {
     bool trailing_slash = fl > 0 && fs[fl - 1] == '/';
     while (fl > 1 && fs[fl - 1] == '/') fs[--fl] = '\0';
 
-    lith_stat_t st;
-    if (lith_stat(fs, &st) != 0) { not_found(c, req); return; }
+    flith_stat_t st;
+    if (flith_stat(fs, &st) != 0) { not_found(c, req); return; }
 
     if (st.is_dir) {
         if (!trailing_slash) {
@@ -435,8 +435,8 @@ void static_serve(LithConn *c, HttpRequest *req) {
         }
         char idx[sizeof(fs) + 160];
         snprintf(idx, sizeof(idx), "%s/%s", fs, g_config.index_file);
-        lith_stat_t ist;
-        if (lith_stat(idx, &ist) == 0 && ist.is_file) {
+        flith_stat_t ist;
+        if (flith_stat(idx, &ist) == 0 && ist.is_file) {
             serve_file(c, req, idx, &ist);
             return;
         }

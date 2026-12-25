@@ -13,8 +13,8 @@
  * - La version gzip est calculée une seule fois, à la première demande.
  */
 
-#ifndef LITH_CACHE_H
-#define LITH_CACHE_H
+#ifndef FLITH_CACHE_H
+#define FLITH_CACHE_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -40,7 +40,7 @@ void        cache_init(size_t max_total, size_t max_file);
 void        cache_destroy(void);
 
 /* Retourne une entrée à jour (chargée si nécessaire) ou NULL. *hit indique si elle était déjà en RAM. */
-CacheEntry *cache_acquire(const char *path, const lith_stat_t *st, bool *hit);
+CacheEntry *cache_acquire(const char *path, const flith_stat_t *st, bool *hit);
 void        cache_release(CacheEntry *e);
 
 /* Calcule la version gzip si besoin. Retourne true si e->gz est utilisable. */
@@ -49,4 +49,4 @@ bool        cache_ensure_gzip(CacheEntry *e);
 size_t      cache_total_bytes(void);
 int         cache_entry_count(void);
 
-#endif /* LITH_CACHE_H */
+#endif /* FLITH_CACHE_H */

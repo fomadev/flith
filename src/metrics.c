@@ -34,7 +34,7 @@ static struct {
 
 void metrics_init(int worker_threads) {
     M.started_at = time(NULL);
-    M.started_ms = lith_now_ms();
+    M.started_ms = flith_now_ms();
     M.workers = worker_threads;
     atomic_init(&M.connections_total, 0);
     atomic_init(&M.connections_active, 0);
@@ -73,19 +73,19 @@ void metrics_rate_limited(void) { atomic_fetch_add(&M.rate_limited, 1); }
 void metrics_proxy_error(void)  { atomic_fetch_add(&M.proxy_errors, 1); }
 
 char *metrics_status_json(size_t *len) {
-    uint64_t uptime = (lith_now_ms() - M.started_ms) / 1000;
+    uint64_t uptime = (flith_now_ms() - M.started_ms) / 1000;
     long long req = atomic_load(&M.requests_total);
     char started[40];
     struct tm tm;
-    lith_gmtime(M.started_at, &tm);
+    flith_gmtime(M.started_at, &tm);
     strftime(started, sizeof(started), "%Y-%m-%dT%H:%M:%SZ", &tm);
 
     StrBuf sb;
     sb_init(&sb);
-    sb_printf(&sb, "{\n  \"server\": \"LITH\",\n  \"version\": \"%s\",\n", LITH_VERSION);
+    sb_printf(&sb, "{\n  \"server\": \"FLith\",\n  \"version\": \"%s\",\n", FLITH_VERSION);
     sb_printf(&sb, "  \"started_at\": \"%s\",\n  \"uptime_seconds\": %llu,\n", started, (unsigned long long)uptime);
-    sb_printf(&sb, "  \"pid\": %ld,\n  \"worker_threads\": %d,\n", lith_getpid(), M.workers);
-    sb_printf(&sb, "  \"memory_rss_bytes\": %llu,\n", (unsigned long long)lith_rss_bytes());
+    sb_printf(&sb, "  \"pid\": %ld,\n  \"worker_threads\": %d,\n", flith_getpid(), M.workers);
+    sb_printf(&sb, "  \"memory_rss_bytes\": %llu,\n", (unsigned long long)flith_rss_bytes());
     sb_printf(&sb, "  \"connections\": { \"active\": %d, \"total\": %lld },\n",
               atomic_load(&M.connections_active), (long long)atomic_load(&M.connections_total));
     sb_printf(&sb, "  \"requests\": { \"total\": %lld, \"1xx\": %lld, \"2xx\": %lld, \"3xx\": %lld, \"4xx\": %lld, \"5xx\": %lld, "
@@ -111,22 +111,22 @@ char *metrics_prometheus(size_t *len) {
     sb_init(&sb);
 #define GAUGE(name, help, fmt, val)   sb_printf(&sb, "# HELP " name " " help "\n# TYPE " name " gauge\n" name " " fmt "\n", val)
 #define COUNTER(name, help, fmt, val) sb_printf(&sb, "# HELP " name " " help "\n# TYPE " name " counter\n" name " " fmt "\n", val)
-    sb_printf(&sb, "# HELP lith_info Informations sur la version.\n# TYPE lith_info gauge\nlith_info{version=\"%s\"} 1\n", LITH_VERSION);
-    GAUGE("lith_uptime_seconds", "Secondes depuis le demarrage.", "%llu", (unsigned long long)((lith_now_ms() - M.started_ms) / 1000));
-    GAUGE("lith_memory_rss_bytes", "Memoire residente du processus.", "%llu", (unsigned long long)lith_rss_bytes());
-    GAUGE("lith_worker_threads", "Threads de travail.", "%d", M.workers);
-    GAUGE("lith_connections_active", "Connexions ouvertes.", "%d", atomic_load(&M.connections_active));
-    COUNTER("lith_connections_total", "Connexions acceptees.", "%lld", (long long)atomic_load(&M.connections_total));
-    sb_puts(&sb, "# HELP lith_requests_total Requetes traitees par classe de statut.\n# TYPE lith_requests_total counter\n");
+    sb_printf(&sb, "# HELP flith_info Informations sur la version.\n# TYPE flith_info gauge\nflith_info{version=\"%s\"} 1\n", FLITH_VERSION);
+    GAUGE("flith_uptime_seconds", "Secondes depuis le demarrage.", "%llu", (unsigned long long)((flith_now_ms() - M.started_ms) / 1000));
+    GAUGE("flith_memory_rss_bytes", "Memoire residente du processus.", "%llu", (unsigned long long)flith_rss_bytes());
+    GAUGE("flith_worker_threads", "Threads de travail.", "%d", M.workers);
+    GAUGE("flith_connections_active", "Connexions ouvertes.", "%d", atomic_load(&M.connections_active));
+    COUNTER("flith_connections_total", "Connexions acceptees.", "%lld", (long long)atomic_load(&M.connections_total));
+    sb_puts(&sb, "# HELP flith_requests_total Requetes traitees par classe de statut.\n# TYPE flith_requests_total counter\n");
     for (int i = 1; i <= 5; i++)
-        sb_printf(&sb, "lith_requests_total{class=\"%dxx\"} %lld\n", i, (long long)atomic_load(&M.status_class[i]));
-    COUNTER("lith_request_duration_ms_total", "Somme des durees de traitement (ms).", "%lld", (long long)atomic_load(&M.duration_ms_total));
-    COUNTER("lith_bytes_sent_total", "Octets de corps envoyes.", "%lld", (long long)atomic_load(&M.bytes_sent));
-    COUNTER("lith_cache_hits_total", "Fichiers servis depuis la RAM.", "%lld", (long long)atomic_load(&M.cache_hits));
-    COUNTER("lith_cache_misses_total", "Fichiers charges depuis le disque.", "%lld", (long long)atomic_load(&M.cache_misses));
-    GAUGE("lith_cache_bytes", "Octets occupes par le cache.", "%zu", cache_total_bytes());
-    COUNTER("lith_rate_limited_total", "Requetes refusees (429).", "%lld", (long long)atomic_load(&M.rate_limited));
-    COUNTER("lith_proxy_errors_total", "Erreurs du proxy inverse.", "%lld", (long long)atomic_load(&M.proxy_errors));
+        sb_printf(&sb, "flith_requests_total{class=\"%dxx\"} %lld\n", i, (long long)atomic_load(&M.status_class[i]));
+    COUNTER("flith_request_duration_ms_total", "Somme des durees de traitement (ms).", "%lld", (long long)atomic_load(&M.duration_ms_total));
+    COUNTER("flith_bytes_sent_total", "Octets de corps envoyes.", "%lld", (long long)atomic_load(&M.bytes_sent));
+    COUNTER("flith_cache_hits_total", "Fichiers servis depuis la RAM.", "%lld", (long long)atomic_load(&M.cache_hits));
+    COUNTER("flith_cache_misses_total", "Fichiers charges depuis le disque.", "%lld", (long long)atomic_load(&M.cache_misses));
+    GAUGE("flith_cache_bytes", "Octets occupes par le cache.", "%zu", cache_total_bytes());
+    COUNTER("flith_rate_limited_total", "Requetes refusees (429).", "%lld", (long long)atomic_load(&M.rate_limited));
+    COUNTER("flith_proxy_errors_total", "Erreurs du proxy inverse.", "%lld", (long long)atomic_load(&M.proxy_errors));
 #undef GAUGE
 #undef COUNTER
     char proxies[8192];

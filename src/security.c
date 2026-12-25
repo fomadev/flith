@@ -9,7 +9,7 @@
 
 #include "handlers.h"
 #include "config.h"
-#include "lith_crypto.h"
+#include "flith_crypto.h"
 #include "platform.h"
 
 #include <stdio.h>
@@ -49,15 +49,15 @@ bool auth_check_basic(const HttpRequest *req, const char *credentials) {
     const char *b64 = h + 6;
     while (*b64 == ' ') b64++;
     unsigned char decoded[512];
-    long n = lith_base64_decode(b64, decoded, sizeof(decoded));
+    long n = flith_base64_decode(b64, decoded, sizeof(decoded));
     if (n <= 0) return false;
-    return lith_secure_equals((const char *)decoded, credentials);
+    return flith_secure_equals((const char *)decoded, credentials);
 }
 
-void auth_send_challenge(LithConn *c) {
+void auth_send_challenge(FlithConn *c) {
     RespHeaders h;
     resp_init(&h);
-    resp_add(&h, "WWW-Authenticate", "Basic realm=\"LITH\", charset=\"UTF-8\"");
+    resp_add(&h, "WWW-Authenticate", "Basic realm=\"FLith\", charset=\"UTF-8\"");
     resp_error_ex(c, 401, NULL, &h);
 }
 
@@ -98,7 +98,7 @@ static uint32_t hash_ip(const char *s) {
 
 bool ratelimit_allow(const char *ip) {
     if (g_rate <= 0 || !g_slots) return true;
-    uint64_t now = lith_now_ms();
+    uint64_t now = flith_now_ms();
     uint32_t base = hash_ip(ip) % RL_SLOTS;
 
     pthread_mutex_lock(&g_rl_mu);

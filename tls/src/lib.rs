@@ -2,11 +2,11 @@
 // Licensed under the Fordima Public License (FPL) v1.0.
 // See the LICENSE file in the project root for full license information.
 
-//! lith_tls — couche HTTPS optionnelle de LITH (`make TLS=1`).
+//! flith_tls — couche HTTPS optionnelle de FLith (`make TLS=1`).
 //!
 //! Ce module ne touche jamais aux sockets : le serveur C reste maître du réseau
 //! (délais, keep-alive, protection anti-slowloris). On lui expose une petite
-//! API « à tampons », déclarée dans `tls/lith_tls.h` :
+//! API « à tampons », déclarée dans `tls/flith_tls.h` :
 //!
 //!   octets reçus du réseau  --rtls_feed-->         [rustls] --rtls_read-->  texte clair
 //!   texte clair             --rtls_write-->        [rustls] --rtls_take_output--> octets à envoyer
@@ -86,7 +86,7 @@ fn load_config(cert: &Path, key: &Path) -> Result<ServerConfig, String> {
         .with_no_client_auth()
         .with_single_cert(certs, key)
         .map_err(|e| format!("le certificat et la clé ne correspondent pas : {}", e))?;
-    // LITH ne parle que HTTP/1.1 : on l'annonce explicitement (ALPN).
+    // FLith ne parle que HTTP/1.1 : on l'annonce explicitement (ALPN).
     config.alpn_protocols = vec![b"http/1.1".to_vec()];
     Ok(config)
 }

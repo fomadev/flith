@@ -4,13 +4,13 @@
  */
 
 /*
- * unit_tests.c — Tests unitaires des fonctions pures de LITH (sans réseau).
+ * unit_tests.c — Tests unitaires des fonctions pures de FLith (sans réseau).
  * Lancement : make test
  */
 
 #include "config.h"
 #include "http.h"
-#include "lith_crypto.h"
+#include "flith_crypto.h"
 #include "logger.h"
 #include "proxy.h"
 #include "strbuf.h"
@@ -170,38 +170,38 @@ static void test_crypto(void) {
     printf("- SHA-1, Base64, CRC-32, WebSocket\n");
     unsigned char d[20];
     char hex[41];
-    lith_sha1("abc", 3, d);
+    flith_sha1("abc", 3, d);
     for (int i = 0; i < 20; i++) sprintf(hex + i * 2, "%02x", d[i]);
     CHECK(strcmp(hex, "a9993e364706816aba3e25717850c26c9cd0d89d") == 0);
-    lith_sha1("", 0, d);
+    flith_sha1("", 0, d);
     for (int i = 0; i < 20; i++) sprintf(hex + i * 2, "%02x", d[i]);
     CHECK(strcmp(hex, "da39a3ee5e6b4b0d3255bfef95601890afd80709") == 0);
     const char *long_msg = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
-    lith_sha1(long_msg, strlen(long_msg), d);
+    flith_sha1(long_msg, strlen(long_msg), d);
     for (int i = 0; i < 20; i++) sprintf(hex + i * 2, "%02x", d[i]);
     CHECK(strcmp(hex, "84983e441c3bd26ebaae4aa1f95129e5e54670f1") == 0);
 
     char b64[64];
     unsigned char raw[64];
-    CHECK(lith_base64_encode((const unsigned char *)"foobar", 6, b64, sizeof(b64)) == 8 && strcmp(b64, "Zm9vYmFy") == 0);
-    CHECK(lith_base64_encode((const unsigned char *)"fo", 2, b64, sizeof(b64)) == 4 && strcmp(b64, "Zm8=") == 0);
-    CHECK(lith_base64_decode("YWRtaW46czNjcmV0", raw, sizeof(raw)) == 12 && strcmp((char *)raw, "admin:s3cret") == 0);
-    CHECK(lith_base64_decode("Zm8=", raw, sizeof(raw)) == 2);
-    CHECK(lith_base64_decode("Zm8", raw, sizeof(raw)) == -1);
-    CHECK(lith_base64_decode("Z=m8", raw, sizeof(raw)) == -1);
+    CHECK(flith_base64_encode((const unsigned char *)"foobar", 6, b64, sizeof(b64)) == 8 && strcmp(b64, "Zm9vYmFy") == 0);
+    CHECK(flith_base64_encode((const unsigned char *)"fo", 2, b64, sizeof(b64)) == 4 && strcmp(b64, "Zm8=") == 0);
+    CHECK(flith_base64_decode("YWRtaW46czNjcmV0", raw, sizeof(raw)) == 12 && strcmp((char *)raw, "admin:s3cret") == 0);
+    CHECK(flith_base64_decode("Zm8=", raw, sizeof(raw)) == 2);
+    CHECK(flith_base64_decode("Zm8", raw, sizeof(raw)) == -1);
+    CHECK(flith_base64_decode("Z=m8", raw, sizeof(raw)) == -1);
 
-    CHECK(lith_crc32(0, "123456789", 9) == 0xCBF43926u);
+    CHECK(flith_crc32(0, "123456789", 9) == 0xCBF43926u);
 
     char accept[64];
     CHECK(ws_compute_accept("dGhlIHNhbXBsZSBub25jZQ==", accept, sizeof(accept)));
     CHECK(strcmp(accept, "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=") == 0);
 
-    CHECK(lith_secure_equals("abc", "abc"));
-    CHECK(!lith_secure_equals("abc", "abd"));
-    CHECK(!lith_secure_equals("abc", "abcd"));
+    CHECK(flith_secure_equals("abc", "abc"));
+    CHECK(!flith_secure_equals("abc", "abd"));
+    CHECK(!flith_secure_equals("abc", "abcd"));
 }
 
-/* Mini-décompresseur deflate (codes fixes uniquement) pour valider lith_gzip sans zlib. */
+/* Mini-décompresseur deflate (codes fixes uniquement) pour valider flith_gzip sans zlib. */
 typedef struct { const unsigned char *p; size_t len, pos; int bit; } BitReader;
 
 static int br_bit(BitReader *b) {
@@ -262,13 +262,13 @@ static unsigned char *inflate_fixed(const unsigned char *gz, size_t gzlen, size_
 
 static void check_gzip_roundtrip(const unsigned char *data, size_t len) {
     size_t gl = 0, ol = 0;
-    unsigned char *gz = lith_gzip(data, len, &gl);
+    unsigned char *gz = flith_gzip(data, len, &gl);
     CHECK(gz != NULL);
     if (!gz) return;
     unsigned char *back = inflate_fixed(gz, gl, &ol);
     CHECK(back != NULL && ol == len && memcmp(back, data, len) == 0);
     uint32_t crc = (uint32_t)gz[gl - 8] | ((uint32_t)gz[gl - 7] << 8) | ((uint32_t)gz[gl - 6] << 16) | ((uint32_t)gz[gl - 5] << 24);
-    CHECK(crc == lith_crc32(0, data, len));
+    CHECK(crc == flith_crc32(0, data, len));
     free(back);
     free(gz);
 }
@@ -285,12 +285,12 @@ static void test_gzip(void) {
     uint32_t seed = 12345;
     for (size_t i = 0; i < n; i++) {
         seed = seed * 1103515245u + 12345u;
-        mix[i] = (i % 1000 < 500) ? (unsigned char)("lith server "[i % 12]) : (unsigned char)(seed >> 16);
+        mix[i] = (i % 1000 < 500) ? (unsigned char)("flith server "[i % 12]) : (unsigned char)(seed >> 16);
     }
     check_gzip_roundtrip(mix, n);
     memset(mix, 'z', n);
     size_t gl = 0;
-    unsigned char *gz = lith_gzip(mix, n, &gl);
+    unsigned char *gz = flith_gzip(mix, n, &gl);
     CHECK(gz && gl < n / 50);   /* données très répétitives => forte compression */
     free(gz);
     check_gzip_roundtrip(mix, n);
@@ -313,7 +313,7 @@ static void test_config(void) {
     CHECK(config_parse_bool("0", &b) && !b);
     CHECK(!config_parse_bool("peut-etre", &b));
 
-    LithConfig c;
+    FlithConfig c;
     char err[256];
     config_set_defaults(&c);
     CHECK(c.port == 8090 && c.gzip && c.use_cache);
@@ -338,7 +338,7 @@ static void test_config(void) {
 
 static void test_https_config(void) {
     printf("- configuration HTTPS\n");
-    LithConfig c;
+    FlithConfig c;
     char err[256];
     config_set_defaults(&c);
     CHECK(c.tls_port == 0 && !c.tls_redirect && c.hsts == 0);   /* HTTPS désactivé par défaut */
@@ -357,7 +357,7 @@ static void test_https_config(void) {
     c.tls_port = 8443;
     snprintf(c.tls_cert, sizeof(c.tls_cert), "inexistant-cert.pem");
     snprintf(c.tls_key, sizeof(c.tls_key), "inexistant-key.pem");
-    lith_log_set_level((LogLevel)(LOG_ERROR + 1));   /* erreurs attendues : on les masque */
+    flith_log_set_level((LogLevel)(LOG_ERROR + 1));   /* erreurs attendues : on les masque */
     CHECK(config_validate(&c) >= 1);
     CHECK(!tls_check_files(c.tls_cert, c.tls_key, err, sizeof(err)) && err[0]);
     /* Même port pour HTTP et HTTPS : refusé. */
@@ -367,7 +367,7 @@ static void test_https_config(void) {
     c.tls_port = 0;
     c.tls_redirect = true;
     CHECK(config_validate(&c) == 0 && !c.tls_redirect);
-    lith_log_set_level(LOG_INFO);
+    flith_log_set_level(LOG_INFO);
 }
 
 static void test_forwarded_proto(void) {
@@ -375,7 +375,7 @@ static void test_forwarded_proto(void) {
     char buf[1024];
     HttpRequest r;
     CHECK(parse("GET /api/x HTTP/1.1\r\nHost: site.fr\r\nX-Forwarded-Proto: https\r\n\r\n", &r, buf, sizeof(buf)) == 0);
-    LithConn c;
+    FlithConn c;
     memset(&c, 0, sizeof(c));
     snprintf(c.ip, sizeof(c.ip), "203.0.113.7");
     BackendConf bc = { "127.0.0.1", "3000" };
@@ -405,7 +405,7 @@ static void test_strbuf(void) {
 }
 
 int main(void) {
-    printf("Tests unitaires LITH %s\n", LITH_VERSION);
+    printf("Tests unitaires FLith %s\n", FLITH_VERSION);
     test_parser();
     test_paths();
     test_headers_and_mime();

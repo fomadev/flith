@@ -6,12 +6,12 @@
 /*
  * proxy.c — Proxy inverse.
  *
- *   Navigateur --> LITH (/api/...) --> application (Node, Python, Go...) sur 127.0.0.1:3000
+ *   Navigateur --> FLith (/api/...) --> application (Node, Python, Go...) sur 127.0.0.1:3000
  *
  * - Plusieurs backends par route : répartition "round-robin" (chacun son tour).
  * - Un backend qui ne répond pas est marqué "hors service" et évité ;
  *   un thread le reteste toutes les HEALTH_CHECK_INTERVAL secondes.
- * - LITH ajoute X-Forwarded-For / X-Forwarded-Host / X-Forwarded-Proto / X-Real-IP.
+ * - FLith ajoute X-Forwarded-For / X-Forwarded-Host / X-Forwarded-Proto / X-Real-IP.
  * - Chaque échange proxifié utilise une connexion neuve vers le backend
  *   ("Connection: close"), ce qui reste simple et robuste.
  */
@@ -49,8 +49,8 @@ static void mark_health(int r, int b, bool healthy) {
     bool was = atomic_exchange(&g_state[r][b].healthy, healthy);
     if (was != healthy) {
         const BackendConf *bc = &g_config.proxies[r].backends[b];
-        if (healthy) lith_log(LOG_INFO, "Proxy : backend %s:%s de nouveau disponible", bc->host, bc->port);
-        else lith_log(LOG_WARN, "Proxy : backend %s:%s hors service", bc->host, bc->port);
+        if (healthy) flith_log(LOG_INFO, "Proxy : backend %s:%s de nouveau disponible", bc->host, bc->port);
+        else flith_log(LOG_WARN, "Proxy : backend %s:%s hors service", bc->host, bc->port);
     }
 }
 
@@ -61,13 +61,13 @@ static void *health_thread(void *arg) {
             for (int b = 0; b < g_config.proxies[r].backend_count; b++) {
                 const BackendConf *bc = &g_config.proxies[r].backends[b];
                 socket_t s;
-                bool ok = lith_connect_tcp(bc->host, bc->port, 2000, &s) == 0;
-                if (ok) lith_socket_close(s);
+                bool ok = flith_connect_tcp(bc->host, bc->port, 2000, &s) == 0;
+                if (ok) flith_socket_close(s);
                 mark_health(r, b, ok);
             }
         }
         for (int waited = 0; waited < g_config.health_interval * 1000 && !server_stopping(); waited += 200)
-            lith_sleep_ms(200);
+            flith_sleep_ms(200);
     }
     return NULL;
 }
@@ -85,7 +85,7 @@ void proxy_init(void) {
     for (int r = 0; r < g_config.proxy_count; r++) {
         const ProxyRouteConf *pr = &g_config.proxies[r];
         for (int b = 0; b < pr->backend_count; b++)
-            lith_log(LOG_INFO, "Proxy : %s -> http://%s:%s", pr->prefix, pr->backends[b].host, pr->backends[b].port);
+            flith_log(LOG_INFO, "Proxy : %s -> http://%s:%s", pr->prefix, pr->backends[b].host, pr->backends[b].port);
     }
     if (g_config.proxy_count > 0 && g_config.health_interval > 0) {
         pthread_t th;
@@ -118,7 +118,7 @@ static bool is_hop_header(const char *name) {
     return false;
 }
 
-char *proxy_build_request(LithConn *c, HttpRequest *req, const BackendConf *bc, size_t *len) {
+char *proxy_build_request(FlithConn *c, HttpRequest *req, const BackendConf *bc, size_t *len) {
     StrBuf sb;
     sb_init(&sb);
     sb_printf(&sb, "%s %s HTTP/1.1\r\n", req->method, req->target);
@@ -158,7 +158,7 @@ static long find_head_end(const char *buf, size_t len) {
  * d'en-têtes (Connection: close, Server conservé) puis on copie le corps tel quel.
  * Retourne 0 si une réponse a été transmise, -1 si rien n'a été reçu (=> 502/504).
  */
-static int relay_response(LithConn *c, socket_t bs, bool *timed_out) {
+static int relay_response(FlithConn *c, socket_t bs, bool *timed_out) {
     char *buf = (char *)malloc(RELAY_CHUNK > RESP_HEAD_MAX ? RELAY_CHUNK : RESP_HEAD_MAX);
     if (!buf) return -1;
     size_t have = 0;
@@ -166,9 +166,9 @@ static int relay_response(LithConn *c, socket_t bs, bool *timed_out) {
     *timed_out = false;
 
     while (head_end < 0 && have < RESP_HEAD_MAX) {
-        long n = lith_recv(bs, buf + have, RESP_HEAD_MAX - have);
+        long n = flith_recv(bs, buf + have, RESP_HEAD_MAX - have);
         if (n <= 0) {
-            if (n < 0 && lith_last_error_is_timeout()) *timed_out = true;
+            if (n < 0 && flith_last_error_is_timeout()) *timed_out = true;
             free(buf);
             return -1;
         }
@@ -218,7 +218,7 @@ static int relay_response(LithConn *c, socket_t bs, bool *timed_out) {
     c->headers_sent = true;
     c->keep_alive = false;
     c->force_close = true;
-    if (!head || lith_stream_send_all(&c->io, head, head_len) != 0) {
+    if (!head || flith_stream_send_all(&c->io, head, head_len) != 0) {
         free(head);
         free(buf);
         return 0;
@@ -228,20 +228,20 @@ static int relay_response(LithConn *c, socket_t bs, bool *timed_out) {
     /* Corps déjà reçu avec les en-têtes, puis le reste jusqu'à la fermeture du backend. */
     size_t body_have = have - (size_t)head_end;
     if (body_have > 0) {
-        if (lith_stream_send_all(&c->io, buf + head_end, body_have) != 0) { free(buf); return 0; }
+        if (flith_stream_send_all(&c->io, buf + head_end, body_have) != 0) { free(buf); return 0; }
         c->bytes_sent += (long long)body_have;
     }
     for (;;) {
-        long n = lith_recv(bs, buf, RELAY_CHUNK);
+        long n = flith_recv(bs, buf, RELAY_CHUNK);
         if (n <= 0) break;
-        if (lith_stream_send_all(&c->io, buf, (size_t)n) != 0) break;
+        if (flith_stream_send_all(&c->io, buf, (size_t)n) != 0) break;
         c->bytes_sent += n;
     }
     free(buf);
     return 0;
 }
 
-void proxy_handle(LithConn *c, HttpRequest *req, int route) {
+void proxy_handle(FlithConn *c, HttpRequest *req, int route) {
     const ProxyRouteConf *pr = &g_config.proxies[route];
     if (http_header_get(req, "Upgrade")) {
         resp_error(c, 501, "WebSocket proxying is not supported.");
@@ -261,7 +261,7 @@ void proxy_handle(LithConn *c, HttpRequest *req, int route) {
 
             const BackendConf *bc = &pr->backends[b];
             socket_t bs;
-            if (lith_connect_tcp(bc->host, bc->port, CONNECT_TIMEOUT_MS, &bs) != 0) {
+            if (flith_connect_tcp(bc->host, bc->port, CONNECT_TIMEOUT_MS, &bs) != 0) {
                 atomic_fetch_add(&bs_state->failures, 1);
                 mark_health(route, b, false);
                 continue;
@@ -269,35 +269,35 @@ void proxy_handle(LithConn *c, HttpRequest *req, int route) {
             mark_health(route, b, true);
             atomic_fetch_add(&bs_state->active, 1);
             atomic_fetch_add(&bs_state->requests, 1);
-            lith_socket_set_recv_timeout(bs, g_config.proxy_timeout * 1000);
-            lith_socket_set_send_timeout(bs, g_config.proxy_timeout * 1000);
+            flith_socket_set_recv_timeout(bs, g_config.proxy_timeout * 1000);
+            flith_socket_set_send_timeout(bs, g_config.proxy_timeout * 1000);
 
             size_t rlen = 0;
             char *request = proxy_build_request(c, req, bc, &rlen);
-            int ok = request && lith_send_all(bs, request, rlen) == 0;
+            int ok = request && flith_send_all(bs, request, rlen) == 0;
             free(request);
-            if (ok && req->body_len > 0) ok = lith_send_all(bs, req->body, req->body_len) == 0;
+            if (ok && req->body_len > 0) ok = flith_send_all(bs, req->body, req->body_len) == 0;
 
             bool timed_out = false;
             int rc = ok ? relay_response(c, bs, &timed_out) : -1;
-            lith_socket_close(bs);
+            flith_socket_close(bs);
             atomic_fetch_sub(&bs_state->active, 1);
 
             if (rc == 0) return;
             atomic_fetch_add(&bs_state->failures, 1);
             metrics_proxy_error();
             if (timed_out) {
-                lith_log(LOG_WARN, "Proxy : %s:%s n'a pas répondu en %d s", bc->host, bc->port, g_config.proxy_timeout);
+                flith_log(LOG_WARN, "Proxy : %s:%s n'a pas répondu en %d s", bc->host, bc->port, g_config.proxy_timeout);
                 resp_error(c, 504, NULL);
             } else {
-                lith_log(LOG_WARN, "Proxy : réponse invalide de %s:%s", bc->host, bc->port);
+                flith_log(LOG_WARN, "Proxy : réponse invalide de %s:%s", bc->host, bc->port);
                 resp_error(c, 502, NULL);
             }
             return;   /* la requête a peut-être été traitée : on ne la rejoue pas */
         }
     }
     metrics_proxy_error();
-    lith_log(LOG_WARN, "Proxy : aucun backend joignable pour %s", pr->prefix);
+    flith_log(LOG_WARN, "Proxy : aucun backend joignable pour %s", pr->prefix);
     resp_error(c, 502, NULL);
 }
 
@@ -323,16 +323,16 @@ size_t proxy_status_json(char *buf, size_t size) {
 size_t proxy_status_prometheus(char *buf, size_t size) {
     size_t len = 0;
     if (g_config.proxy_count == 0) { if (size) buf[0] = '\0'; return 0; }
-    EMIT("# HELP lith_backend_up Etat du backend (1 = disponible).\n# TYPE lith_backend_up gauge\n");
+    EMIT("# HELP flith_backend_up Etat du backend (1 = disponible).\n# TYPE flith_backend_up gauge\n");
     for (int r = 0; r < g_config.proxy_count; r++)
         for (int b = 0; b < g_config.proxies[r].backend_count; b++)
-            EMIT("lith_backend_up{route=\"%s\",backend=\"%s:%s\"} %d\n", g_config.proxies[r].prefix,
+            EMIT("flith_backend_up{route=\"%s\",backend=\"%s:%s\"} %d\n", g_config.proxies[r].prefix,
                 g_config.proxies[r].backends[b].host, g_config.proxies[r].backends[b].port,
                 atomic_load(&g_state[r][b].healthy) ? 1 : 0);
-    EMIT("# HELP lith_backend_requests_total Requetes transmises au backend.\n# TYPE lith_backend_requests_total counter\n");
+    EMIT("# HELP flith_backend_requests_total Requetes transmises au backend.\n# TYPE flith_backend_requests_total counter\n");
     for (int r = 0; r < g_config.proxy_count; r++)
         for (int b = 0; b < g_config.proxies[r].backend_count; b++)
-            EMIT("lith_backend_requests_total{route=\"%s\",backend=\"%s:%s\"} %lld\n", g_config.proxies[r].prefix,
+            EMIT("flith_backend_requests_total{route=\"%s\",backend=\"%s:%s\"} %lld\n", g_config.proxies[r].prefix,
                 g_config.proxies[r].backends[b].host, g_config.proxies[r].backends[b].port,
                 (long long)atomic_load(&g_state[r][b].requests));
 #undef EMIT

@@ -1,4 +1,4 @@
-name: Build and Package LITH
+name: Build and Package FLith
 
 on:
   push:
@@ -17,13 +17,13 @@ jobs:
         include:
           - os: ubuntu-latest
             name: Linux
-            archive: lith-linux-x64.tar.gz
+            archive: flith-linux-x64.tar.gz
           - os: macos-latest
             name: macOS
-            archive: lith-macos.tar.gz
+            archive: flith-macos.tar.gz
           - os: windows-latest
             name: Windows
-            archive: lith-windows-x64.zip
+            archive: flith-windows-x64.zip
 
     steps:
       - name: Checkout repository
@@ -52,19 +52,19 @@ jobs:
       - name: Assemble package
         shell: bash
         run: |
-          mkdir -p dist/lith/bin dist/lith/public
-          cp bin/lith* dist/lith/bin/ && rm -f dist/lith/bin/unit_tests*
-          cp public/index.html dist/lith/public/
-          cp lith.conf README.md DOCUMENTATION.md CHANGELOG.md LICENSE dist/lith/
+          mkdir -p dist/flith/bin dist/flith/public
+          cp bin/flith* dist/flith/bin/ && rm -f dist/flith/bin/unit_tests*
+          cp public/index.html dist/flith/public/
+          cp flith.conf README.md DOCUMENTATION.md CHANGELOG.md LICENSE dist/flith/
 
       - name: Archive (Linux / macOS)
         if: runner.os != 'Windows'
-        run: tar -czf ${{ matrix.archive }} -C dist lith
+        run: tar -czf ${{ matrix.archive }} -C dist flith
 
       - name: Archive (Windows)
         if: runner.os == 'Windows'
         shell: msys2 {0}
-        run: cd dist && zip -qr ../${{ matrix.archive }} lith
+        run: cd dist && zip -qr ../${{ matrix.archive }} flith
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

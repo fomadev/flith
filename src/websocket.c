@@ -8,7 +8,7 @@
  *
  * Fonctionnement du LIVE_RELOAD :
  *   - chaque page HTML servie reçoit un petit <script> qui ouvre un WebSocket
- *     vers /__lith/livereload ;
+ *     vers /__flith/livereload ;
  *   - un thread surveille le dossier public (toutes les secondes) ;
  *   - dès qu'un fichier change, chaque navigateur connecté reçoit "reload".
  *
@@ -18,7 +18,7 @@
 
 #include "websocket.h"
 #include "config.h"
-#include "lith_crypto.h"
+#include "flith_crypto.h"
 #include "logger.h"
 
 #include <stdio.h>
@@ -52,11 +52,11 @@ bool ws_compute_accept(const char *key, char *out, size_t out_size) {
     int n = snprintf(buf, sizeof(buf), "%s%s", key, WS_GUID);
     if (n < 0 || (size_t)n >= sizeof(buf)) return false;
     unsigned char digest[20];
-    lith_sha1(buf, (size_t)n, digest);
-    return lith_base64_encode(digest, 20, out, out_size) > 0;
+    flith_sha1(buf, (size_t)n, digest);
+    return flith_base64_encode(digest, 20, out, out_size) > 0;
 }
 
-int ws_send_frame(LithStream *s, int opcode, const void *data, size_t len) {
+int ws_send_frame(FlithStream *s, int opcode, const void *data, size_t len) {
     unsigned char hdr[10];
     size_t hl = 0;
     hdr[hl++] = (unsigned char)(0x80 | (opcode & 0x0F));
@@ -70,19 +70,19 @@ int ws_send_frame(LithStream *s, int opcode, const void *data, size_t len) {
         hdr[hl++] = 127;
         for (int i = 7; i >= 0; i--) hdr[hl++] = (unsigned char)((uint64_t)len >> (8 * i));
     }
-    if (lith_stream_send_all(s, hdr, hl) != 0) return -1;
-    if (len && lith_stream_send_all(s, data, len) != 0) return -1;
+    if (flith_stream_send_all(s, hdr, hl) != 0) return -1;
+    if (len && flith_stream_send_all(s, data, len) != 0) return -1;
     return 0;
 }
 
 /* Lit exactement n octets. Retourne 1 = ok, 0 = délai dépassé sans rien lire, -1 = fermé/erreur. */
-static int recv_exact(LithStream *s, unsigned char *buf, size_t n, bool allow_idle_timeout) {
+static int recv_exact(FlithStream *s, unsigned char *buf, size_t n, bool allow_idle_timeout) {
     size_t got = 0;
     int retries = 0;
     while (got < n) {
-        long r = lith_stream_recv(s, buf + got, n - got);
+        long r = flith_stream_recv(s, buf + got, n - got);
         if (r > 0) { got += (size_t)r; continue; }
-        if (r < 0 && lith_last_error_is_timeout()) {
+        if (r < 0 && flith_last_error_is_timeout()) {
             if (got == 0 && allow_idle_timeout) return 0;
             if (++retries > 10 || server_stopping()) return -1;
             continue;
@@ -93,10 +93,10 @@ static int recv_exact(LithStream *s, unsigned char *buf, size_t n, bool allow_id
 }
 
 static void *ws_livereload_thread(void *arg) {
-    LithStream *s = (LithStream *)arg;
+    FlithStream *s = (FlithStream *)arg;
     unsigned seen = atomic_load(&g_reload_generation);
-    lith_socket_set_recv_timeout(s->sock, 1000);
-    lith_socket_set_send_timeout(s->sock, 5000);
+    flith_socket_set_recv_timeout(s->sock, 1000);
+    flith_socket_set_send_timeout(s->sock, 5000);
     unsigned char *payload = (unsigned char *)malloc(WS_MAX_PAYLOAD);
 
     while (payload) {
@@ -150,14 +150,14 @@ static void *ws_livereload_thread(void *arg) {
     }
 
     free(payload);
-    lith_stream_close(s, false);
+    flith_stream_close(s, false);
     free(s);
     atomic_fetch_sub(&g_ws_clients, 1);
-    lith_log(LOG_DEBUG, "Live reload : client déconnecté (%d actif(s))", atomic_load(&g_ws_clients));
+    flith_log(LOG_DEBUG, "Live reload : client déconnecté (%d actif(s))", atomic_load(&g_ws_clients));
     return NULL;
 }
 
-void livereload_handle(LithConn *c, HttpRequest *req) {
+void livereload_handle(FlithConn *c, HttpRequest *req) {
     if (!ws_is_upgrade_request(req)) {
         RespHeaders h;
         resp_init(&h);
@@ -188,7 +188,7 @@ void livereload_handle(LithConn *c, HttpRequest *req) {
         return;
     }
 
-    LithStream *arg = (LithStream *)malloc(sizeof(LithStream));
+    FlithStream *arg = (FlithStream *)malloc(sizeof(FlithStream));
     pthread_t th;
     if (!arg) {
         atomic_fetch_sub(&g_ws_clients, 1);
@@ -204,7 +204,7 @@ void livereload_handle(LithConn *c, HttpRequest *req) {
     }
     pthread_detach(th);
     c->detached = true;   /* la socket appartient désormais au thread WebSocket */
-    lith_log(LOG_DEBUG, "Live reload : client connecté depuis %s", c->ip);
+    flith_log(LOG_DEBUG, "Live reload : client connecté depuis %s", c->ip);
 }
 
 int livereload_client_count(void) {
@@ -212,8 +212,8 @@ int livereload_client_count(void) {
 }
 
 const char *livereload_script(void) {
-    return "<script>/* LITH live reload */(function(){var p=location.protocol==='https:'?'wss:':'ws:';"
-           "function c(){var w=new WebSocket(p+'//'+location.host+'/__lith/livereload');"
+    return "<script>/* FLith live reload */(function(){var p=location.protocol==='https:'?'wss:':'ws:';"
+           "function c(){var w=new WebSocket(p+'//'+location.host+'/__flith/livereload');"
            "w.onmessage=function(e){if(e.data==='reload')location.reload();};"
            "w.onclose=function(){setTimeout(c,1000);};}c();})();</script>\n";
 }
@@ -225,15 +225,15 @@ const char *livereload_script(void) {
 static uint64_t fingerprint_dir(const char *dir, int depth, int *files) {
     uint64_t acc = 1469598103934665603ULL;
     if (depth > WATCH_MAX_DEPTH) return acc;
-    lith_dir_t *d = lith_dir_open(dir);
+    flith_dir_t *d = flith_dir_open(dir);
     if (!d) return acc;
     const char *name;
-    while ((name = lith_dir_next(d)) != NULL && *files < WATCH_MAX_FILES) {
+    while ((name = flith_dir_next(d)) != NULL && *files < WATCH_MAX_FILES) {
         if (name[0] == '.' || strcmp(name, "node_modules") == 0) continue;
-        char full[LITH_PATH_MAX * 2];
+        char full[FLITH_PATH_MAX * 2];
         snprintf(full, sizeof(full), "%s/%s", dir, name);
-        lith_stat_t st;
-        if (lith_stat(full, &st) != 0) continue;
+        flith_stat_t st;
+        if (flith_stat(full, &st) != 0) continue;
         (*files)++;
         uint64_t h = 1469598103934665603ULL;
         for (const char *p = name; *p; p++) { h ^= (unsigned char)*p; h *= 1099511628211ULL; }
@@ -241,7 +241,7 @@ static uint64_t fingerprint_dir(const char *dir, int depth, int *files) {
         if (st.is_dir) h ^= fingerprint_dir(full, depth + 1, files);
         acc += h * 0x9E3779B97F4A7C15ULL;   /* somme : indépendante de l'ordre de parcours */
     }
-    lith_dir_close(d);
+    flith_dir_close(d);
     return acc;
 }
 
@@ -249,16 +249,16 @@ static void *watcher_thread(void *arg) {
     (void)arg;
     int files = 0;
     uint64_t last = fingerprint_dir(g_config.public_dir, 0, &files);
-    lith_log(LOG_INFO, "Live reload actif : surveillance de '%s' (%d élément(s))", g_config.public_dir, files);
+    flith_log(LOG_INFO, "Live reload actif : surveillance de '%s' (%d élément(s))", g_config.public_dir, files);
     while (!server_stopping()) {
         for (int waited = 0; waited < WATCH_INTERVAL_MS && !server_stopping(); waited += 100)
-            lith_sleep_ms(100);
+            flith_sleep_ms(100);
         files = 0;
         uint64_t now = fingerprint_dir(g_config.public_dir, 0, &files);
         if (now != last) {
             last = now;
             atomic_fetch_add(&g_reload_generation, 1);
-            lith_log(LOG_INFO, "Modification détectée : rechargement de %d navigateur(s)", atomic_load(&g_ws_clients));
+            flith_log(LOG_INFO, "Modification détectée : rechargement de %d navigateur(s)", atomic_load(&g_ws_clients));
         }
     }
     return NULL;
@@ -267,5 +267,5 @@ static void *watcher_thread(void *arg) {
 void livereload_start(void) {
     pthread_t th;
     if (pthread_create(&th, NULL, watcher_thread, NULL) == 0) pthread_detach(th);
-    else lith_log(LOG_WARN, "Impossible de démarrer la surveillance du live reload");
+    else flith_log(LOG_WARN, "Impossible de démarrer la surveillance du live reload");
 }

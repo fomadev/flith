@@ -1,11 +1,11 @@
-# Module TLS optionnel de LITH (make TLS=1).
+# Module TLS optionnel de FLith (make TLS=1).
 # Compilé en bibliothèque statique et lié au serveur écrit en C.
 [package]
-name = "lith_tls"
-version = "1.0.0"
+name = "flith_tls"
+version = "2.0.0"
 edition = "2021"
 publish = false
-description = "Couche HTTPS de LITH : rustls derrière une petite API C"
+description = "Couche HTTPS de FLith : rustls derrière une petite API C"
 license-file = "../LICENSE"
 
 [lib]

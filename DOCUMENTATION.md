@@ -1,6 +1,6 @@
-# LITH 1.0.0 Documentation
+# FLith 2.0.0 Documentation
 
-> The complete LITH guide, written to be understood **even if you have never
+> The complete FLith guide, written to be understood **even if you have never
 > installed a web server**. Every concept is explained before it is used.
 > Experienced developers can jump straight to the chapters they need.
 
@@ -10,10 +10,10 @@
 
 - [Chapter 0 — Introduction](#chapter-0--introduction)
 - [Chapter 1 — Web basics](#chapter-1--web-basics)
-- [Chapter 2 — Installing LITH](#chapter-2--installing-lith)
+- [Chapter 2 — Installing FLith](#chapter-2--installing-flith)
 - [Chapter 3 — Your first site in 5 minutes](#chapter-3--your-first-site-in-5-minutes)
 - [Chapter 4 — The command line](#chapter-4--the-command-line)
-- [Chapter 5 — The lith.conf configuration file](#chapter-5--the-lithconf-configuration-file)
+- [Chapter 5 — The flith.conf configuration file](#chapter-5--the-flithconf-configuration-file)
 - [Chapter 6 — Serving a website](#chapter-6--serving-a-website)
 - [Chapter 7 — Performance](#chapter-7--performance)
 - [Chapter 8 — Security](#chapter-8--security)
@@ -21,25 +21,25 @@
 - [Chapter 10 — Reverse proxy and load balancing](#chapter-10--reverse-proxy-and-load-balancing)
 - [Chapter 11 — Monitoring and logs](#chapter-11--monitoring-and-logs)
 - [Chapter 12 — Going to production](#chapter-12--going-to-production)
-- [Chapter 13 — How LITH works inside](#chapter-13--how-lith-works-inside)
+- [Chapter 13 — How FLith works inside](#chapter-13--how-flith-works-inside)
 - [Chapter 14 — Building, testing and contributing](#chapter-14--building-testing-and-contributing)
 - [Chapter 15 — Troubleshooting and FAQ](#chapter-15--troubleshooting-and-faq)
 - [Chapter 16 — Roadmap and technical choices (including Rust)](#chapter-16--roadmap-and-technical-choices-including-rust)
 - [Chapter 17 — Glossary](#chapter-17--glossary)
 - [Appendix A — Cheat sheet](#appendix-a--cheat-sheet)
-- [Appendix B — HTTP status codes used by LITH](#appendix-b--http-status-codes-used-by-lith)
+- [Appendix B — HTTP status codes used by FLith](#appendix-b--http-status-codes-used-by-flith)
 
 ---
 
 ## Chapter 0 — Introduction
 
-### 0.1 What is LITH?
+### 0.1 What is FLith?
 
-LITH (short for *Light HTTP Server*) is a **web server**: a program that
+FLith (short for *Light HTTP Server*) is a **web server**: a program that
 waits for a browser to ask for a page, then sends it.
 
 When you type an address in your browser, somewhere a web server receives that
-request and answers with the content of the page. LITH plays that role, on your
+request and answers with the content of the page. FLith plays that role, on your
 own computer or on a server on the Internet.
 
 What makes it special:
@@ -55,9 +55,9 @@ What makes it special:
 
 ### 0.2 What can it be used for?
 
-| Need | What LITH does for you |
+| Need | What FLith does for you |
 |------|------------------------|
-| See my HTML/CSS/JS site in the browser while I code it | `lith start --dev`: the page reloads by itself on every change |
+| See my HTML/CSS/JS site in the browser while I code it | `flith start --dev`: the page reloads by itself on every change |
 | Publish a showcase site, a portfolio, documentation | Serves files fast, compressed, with caching |
 | Host a React / Vue / Angular application | `SPA_FALLBACK` mode so the application routes work |
 | Put my Node.js / Python API behind a single address | Reverse proxy: `/api` goes to your application |
@@ -66,18 +66,18 @@ What makes it special:
 | Monitor my server | Statistics pages, Prometheus/Grafana format |
 | Deploy to the cloud | ≈ 340 KB Docker image |
 
-### 0.3 What LITH does not do (yet)
+### 0.3 What FLith does not do (yet)
 
 Better to know it from the start:
 
 - **HTTPS** (the padlock in the browser) is a **build option**: the standard
   executable does not include it (it stays free of any dependency); built with
-  `make TLS=1`, LITH serves `https://` directly. Another solution: put LITH
+  `make TLS=1`, FLith serves `https://` directly. Another solution: put FLith
   behind a tool that handles HTTPS (Caddy, nginx, Cloudflare...). Both methods
   are explained step by step in [chapter 12.4](#124-adding-https).
-- LITH **does not obtain** certificates by itself: you provide them (Let's
+- FLith **does not obtain** certificates by itself: you provide them (Let's
   Encrypt with `certbot`, for example), or you let Caddy take care of it.
-- LITH **does not run server-side code** (PHP, Python...) itself. However, it
+- FLith **does not run server-side code** (PHP, Python...) itself. However, it
   can forward requests to an application that does (chapter 10).
 - It speaks HTTP/1.0 and HTTP/1.1 (not HTTP/2 or HTTP/3 yet). That is more than
   enough for the vast majority of websites.
@@ -94,13 +94,13 @@ Better to know it from the start:
 - A block like this one is a command to type in a **terminal**:
 
   ```bash
-  lith start
+  flith start
   ```
 
 - The *terminal* (or *command prompt*) is the window where you type commands:
   **PowerShell** or **Command Prompt** on Windows, **Terminal** on macOS and Linux.
 - `<something>` means "replace with your own value".
-- LITH's own messages (logs, `lith check`, `lith init`) are currently in
+- FLith's own messages (logs, `flith check`, `flith init`) are currently in
   French. They are quoted exactly as the program prints them, with their
   meaning explained in the text.
 
@@ -117,7 +117,7 @@ The web works like a restaurant:
 
 - the **client** (your browser: Chrome, Firefox, Edge, Safari) places an
   **order**: "I would like the home page";
-- the **server** (LITH) fetches the dish from the kitchen (the file on disk)
+- the **server** (FLith) fetches the dish from the kitchen (the file on disk)
   and **serves** it to the client.
 
 <img width="1266" height="466" alt="image" src="https://github.com/user-attachments/assets/10cea94e-78bf-4c28-8103-48022be5232b" />
@@ -143,7 +143,7 @@ Accept-Encoding: gzip
 - The following lines are **headers**: extra information ("I accept gzip
   compression", "I am Firefox"...).
 
-And LITH's response:
+And FLith's response:
 
 ```http
 HTTP/1.1 200 OK
@@ -169,7 +169,7 @@ The three-digit code summarizes the result:
 | 4xx | Client error | `404 Not Found` (does not exist), `403 Forbidden`, `401` (password required), `429` (too many requests) |
 | 5xx | Server error | `500` (internal problem), `502` (the application behind the proxy does not answer) |
 
-The full list used by LITH is in [appendix B](#appendix-b--http-status-codes-used-by-lith).
+The full list used by FLith is in [appendix B](#appendix-b--http-status-codes-used-by-flith).
 
 ### 1.4 URL, address, port and localhost
 
@@ -179,12 +179,12 @@ A **URL** such as `http://localhost:8090/blog/article.html` breaks down like thi
 |------|---------|---------|
 | Protocol | `http://` | The language used |
 | Host | `localhost` | The machine to reach. `localhost` = "my own computer" |
-| Port | `8090` | The "door" of the machine where LITH listens |
+| Port | `8090` | The "door" of the machine where FLith listens |
 | Path | `/blog/article.html` | The requested file |
 
 **The port** is like an apartment number in a building: the address designates
 the building (the machine), the port designates the door (the program). The
-same computer can run several servers, each on its own port. LITH uses port
+same computer can run several servers, each on its own port. FLith uses port
 **8090** by default. Port **80** is the one of the regular web (when nothing is
 specified in the address), **443** is the one of HTTPS.
 
@@ -195,73 +195,73 @@ you give your network address to other devices (see 6.9).
 ### 1.5 Static or dynamic site?
 
 - A **static site** is made of ready-to-use files (HTML, CSS, JavaScript,
-  images). The server sends them as they are. That is LITH's main job, and it
+  images). The server sends them as they are. That is FLith's main job, and it
   is extremely fast.
 - A **dynamic site** builds pages on demand with a program (PHP, Node.js,
-  Python...). LITH does not build these pages itself, but it can sit in front
+  Python...). FLith does not build these pages itself, but it can sit in front
   of your application and forward requests to it: that is the **reverse
   proxy** (chapter 10).
 
 > **Tip:** Modern React, Vue, Svelte or Angular applications, once "built"
-> (`npm run build`), are **static sites**: LITH can serve them directly.
+> (`npm run build`), are **static sites**: FLith can serve them directly.
 
 ---
 
-## Chapter 2 — Installing LITH
+## Chapter 2 — Installing FLith
 
 Two options: download a ready-to-use executable (the simplest), or build it
 yourself.
 
 ### 2.1 Download an executable (recommended for beginners)
 
-1. Go to the **Releases** page: <https://github.com/fomadev/lith/releases>
+1. Go to the **Releases** page: <https://github.com/fomadev/flith/releases>
 2. Download the archive for your system:
-   - Windows: `lith-v1.0.0-windows-x64.zip`
-   - Linux: `lith-v1.0.0-linux-x64.tar.gz`
-   - macOS: `lith-v1.0.0-macos.tar.gz`
+   - Windows: `flith-v2.0.0-windows-x64.zip`
+   - Linux: `flith-v2.0.0-linux-x64.tar.gz`
+   - macOS: `flith-v2.0.0-macos.tar.gz`
 3. Extract it. You get:
 
    ```text
-   lith-v1.0.0-.../
-   ├── bin/lith(.exe)     ← the server
+   flith-v2.0.0-.../
+   ├── bin/flith(.exe)     ← the server
    ├── public/index.html  ← a sample site
-   ├── lith.conf          ← the commented configuration
+   ├── flith.conf          ← the commented configuration
    ├── README.md, DOCUMENTATION.md, CHANGELOG.md, LICENSE
    ```
 
 4. Check that everything works. Open a terminal **in this folder** and type:
 
    ```bash
-   bin/lith version        # Linux / macOS
-   bin\lith.exe version    # Windows
+   bin/flith version        # Linux / macOS
+   bin\flith.exe version    # Windows
    ```
 
-   You should see `LITH 1.0.0`.
+   You should see `FLith 2.0.0`.
 
 > **macOS:** on first launch, macOS may block a downloaded program. Allow it
 > in *System Settings → Privacy & Security*, or type
-> `xattr -d com.apple.quarantine bin/lith`.
+> `xattr -d com.apple.quarantine bin/flith`.
 
-### 2.2 Making the `lith` command available everywhere
+### 2.2 Making the `flith` command available everywhere
 
-To simply type `lith` from any folder, the executable must be in the **PATH**
+To simply type `flith` from any folder, the executable must be in the **PATH**
 (the list of folders where the system looks for commands).
 
 **Windows**:
-1. Create a folder, for example `C:\lith\bin`, and copy `lith.exe` into it.
+1. Create a folder, for example `C:\flith\bin`, and copy `flith.exe` into it.
 2. Start menu → type "environment variables" → *Edit environment variables
    for your account*.
-3. Select `Path` → *Edit* → *New* → `C:\lith\bin` → OK.
-4. **Close and reopen** the terminal, then type `lith version`.
+3. Select `Path` → *Edit* → *New* → `C:\flith\bin` → OK.
+4. **Close and reopen** the terminal, then type `flith version`.
 
 **Linux / macOS**:
 
 ```bash
-sudo cp bin/lith /usr/local/bin/
-lith version
+sudo cp bin/flith /usr/local/bin/
+flith version
 ```
 
-### 2.3 Building LITH yourself
+### 2.3 Building FLith yourself
 
 Building means turning the source code (`.c` files) into an executable
 program. You need two tools: a **C compiler** and **make**.
@@ -270,18 +270,18 @@ program. You need two tools: a **C compiler** and **make**.
 
 ```bash
 sudo apt install build-essential git
-git clone https://github.com/fomadev/lith.git
-cd lith
+git clone https://github.com/fomadev/flith.git
+cd flith
 make
-sudo make install      # optional: copies lith into /usr/local/bin
+sudo make install      # optional: copies flith into /usr/local/bin
 ```
 
 **macOS**:
 
 ```bash
 xcode-select --install          # installs the compiler (clang) and make
-git clone https://github.com/fomadev/lith.git
-cd lith
+git clone https://github.com/fomadev/flith.git
+cd flith
 make
 ```
 
@@ -294,12 +294,12 @@ make
 Then, in that terminal:
 
 ```bash
-git clone https://github.com/fomadev/lith.git
-cd lith
+git clone https://github.com/fomadev/flith.git
+cd flith
 make
 ```
 
-The executable is created in `bin/lith` (or `bin\lith.exe`). To check that
+The executable is created in `bin/flith` (or `bin\flith.exe`). To check that
 everything is correct:
 
 ```bash
@@ -328,11 +328,11 @@ about 1.5 MB. Without `TLS=1`, none of this is involved.
 ### 2.4 With Docker
 
 If you know Docker, no installation is needed: the image is published on
-[Docker Hub](https://hub.docker.com/r/fomadev0/lith) for `linux/amd64` and
+[Docker Hub](https://hub.docker.com/r/fomadev0/flith) for `linux/amd64` and
 `linux/arm64` (Raspberry Pi, Apple Silicon, ARM servers).
 
 ```bash
-docker run -p 8090:8090 fomadev0/lith
+docker run -p 8090:8090 fomadev0/flith
 ```
 
 Details are in [chapter 12.5](#125-deploying-with-docker).
@@ -347,14 +347,14 @@ In a terminal, go to where you want to create your site (for example your
 Documents folder), then:
 
 ```bash
-lith init my-site
+flith init my-site
 ```
 
-LITH creates:
+FLith creates:
 
 ```text
 my-site/
-├── lith.conf          ← the configuration (every setting, commented)
+├── flith.conf          ← the configuration (every setting, commented)
 └── public/
     └── index.html     ← your home page
 ```
@@ -366,13 +366,13 @@ becomes reachable from the browser.
 
 ```bash
 cd my-site
-lith start
+flith start
 ```
 
 You will see something like this ("ready", "press Ctrl+C to stop"):
 
 ```text
-[2026-10-18 10:00:00] INFO  LITH 1.0.0 prêt : http://localhost:8090  (dossier 'public', 32 threads, cache on, gzip on)
+[2026-10-18 10:00:00] INFO  FLith 2.0.0 prêt : http://localhost:8090  (dossier 'public', 32 threads, cache on, gzip on)
 [2026-10-18 10:00:00] INFO  Appuyez sur Ctrl+C pour arrêter.
 ```
 
@@ -400,26 +400,26 @@ Add more files in `public/`: `public/contact.html` will be reachable at
 `http://localhost:8090/contact.html`, `public/images/logo.png` at
 `http://localhost:8090/images/logo.png`.
 
-> **Tip:** To stop pressing F5, run `lith start --dev` instead (chapter 9):
+> **Tip:** To stop pressing F5, run `flith start --dev` instead (chapter 9):
 > the browser reloads by itself.
 
 ### 3.5 Stop the server
 
-In the terminal, press **Ctrl + C**. LITH finishes the requests in progress,
-then stops ("shutting down", "LITH has stopped. See you soon!"):
+In the terminal, press **Ctrl + C**. FLith finishes the requests in progress,
+then stops ("shutting down", "FLith has stopped. See you soon!"):
 
 ```text
 [...] INFO  Arrêt en cours : fin des requêtes en cours...
-[...] INFO  LITH est arrêté. À bientôt !
+[...] INFO  FLith est arrêté. À bientôt !
 ```
 
 ### 3.6 If something goes wrong
 
 | Message | Cause | Solution |
 |---------|-------|----------|
-| `Le port 8090 est déjà utilisé` (port already in use) | Another program (or another LITH) uses this port | `lith start 8091`, or stop the other program |
-| `Le dossier public 'public' est introuvable` (public folder not found) | You are not in the right folder | `cd my-site`, or `lith start -r path/to/the/site` |
-| `lith: command not found` | `lith` is not in the PATH | See 2.2, or use the full path (`./bin/lith`) |
+| `Le port 8090 est déjà utilisé` (port already in use) | Another program (or another FLith) uses this port | `flith start 8091`, or stop the other program |
+| `Le dossier public 'public' est introuvable` (public folder not found) | You are not in the right folder | `cd my-site`, or `flith start -r path/to/the/site` |
+| `flith: command not found` | `flith` is not in the PATH | See 2.2, or use the full path (`./bin/flith`) |
 | The page shows `404 Not Found` | The file does not exist in `public/` | Check the exact name (uppercase, extension) |
 
 More cases are covered in [chapter 15](#chapter-15--troubleshooting-and-faq).
@@ -428,53 +428,53 @@ More cases are covered in [chapter 15](#chapter-15--troubleshooting-and-faq).
 
 ## Chapter 4 — The command line
 
-Every command is written `lith <command> [options]`.
+Every command is written `flith <command> [options]`.
 
 ### 4.1 Commands
 
 | Command | Role |
 |---------|------|
-| `lith start [PORT]` | Starts the server. The port is optional (otherwise: `lith.conf`, otherwise 8090) |
-| `lith stop` | Stops a LITH started in the background with `-d` (Linux/macOS) |
-| `lith init [FOLDER]` | Creates `lith.conf` and `public/index.html` (without overwriting existing files) |
-| `lith check` | Reads the configuration, reports errors and prints every value in use |
-| `lith health [PORT]` | Checks that a LITH answers on this machine. Exit code 0 = OK, 1 = unreachable |
-| `lith version` | Prints the version (`-v`, `--version` also work) |
-| `lith help` | Prints the help (`-h`, `--help`) |
+| `flith start [PORT]` | Starts the server. The port is optional (otherwise: `flith.conf`, otherwise 8090) |
+| `flith stop` | Stops a FLith started in the background with `-d` (Linux/macOS) |
+| `flith init [FOLDER]` | Creates `flith.conf` and `public/index.html` (without overwriting existing files) |
+| `flith check` | Reads the configuration, reports errors and prints every value in use |
+| `flith health [PORT]` | Checks that a FLith answers on this machine. Exit code 0 = OK, 1 = unreachable |
+| `flith version` | Prints the version (`-v`, `--version` also work) |
+| `flith help` | Prints the help (`-h`, `--help`) |
 
 ### 4.2 Options
 
 | Option | Effect | Example |
 |--------|--------|---------|
-| `-c`, `--config FILE` | Uses a file other than `lith.conf` | `lith start -c prod.conf` |
-| `-p`, `--port PORT` | Listening port | `lith start -p 3000` |
-| `-H`, `--host ADDRESS` | Listening address | `lith start -H 127.0.0.1` |
-| `-r`, `--root FOLDER` | Folder to serve | `lith start -r ./dist` |
-| `-d`, `--daemon` | Background (Linux/macOS) | `lith start -d` |
-| `--dev` | Development mode: automatic reload | `lith start --dev` |
-| `-q`, `--quiet` | Does not print one line per request | `lith start -q` |
+| `-c`, `--config FILE` | Uses a file other than `flith.conf` | `flith start -c prod.conf` |
+| `-p`, `--port PORT` | Listening port | `flith start -p 3000` |
+| `-H`, `--host ADDRESS` | Listening address | `flith start -H 127.0.0.1` |
+| `-r`, `--root FOLDER` | Folder to serve | `flith start -r ./dist` |
+| `-d`, `--daemon` | Background (Linux/macOS) | `flith start -d` |
+| `--dev` | Development mode: automatic reload | `flith start --dev` |
+| `-q`, `--quiet` | Does not print one line per request | `flith start -q` |
 
-**Priority order** of settings: default value → `lith.conf` → command-line
+**Priority order** of settings: default value → `flith.conf` → command-line
 options. An option typed in the terminal always wins.
 
 ### 4.3 Common examples
 
 ```bash
 # Serve the build folder of a React application on port 3000
-lith start -r ./build -p 3000
+flith start -r ./build -p 3000
 
 # Develop with automatic reload
-lith start --dev
+flith start --dev
 
 # Check a production configuration before using it
-lith check -c /etc/lith/prod.conf
+flith check -c /etc/flith/prod.conf
 
 # Run in the background on a Linux server, then stop it
-lith start -d
-lith stop
+flith start -d
+flith stop
 
 # In a script: wait until the server is ready
-until lith health; do sleep 1; done
+until flith health; do sleep 1; done
 ```
 
 ### 4.4 Exit codes
@@ -487,11 +487,11 @@ until lith health; do sleep 1; done
 
 ---
 
-## Chapter 5 — The lith.conf configuration file
+## Chapter 5 — The flith.conf configuration file
 
 ### 5.1 Format
 
-`lith.conf` is a plain text file:
+`flith.conf` is a plain text file:
 
 ```ini
 # This is a comment (ignored line)
@@ -508,11 +508,11 @@ Rules:
 - **sizes**: a number of bytes, or with a unit: `512K`, `10M`, `1G`;
 - `AUTH` and `PROXY` can be repeated on several lines.
 
-**Every key is optional.** Without `lith.conf`, LITH starts with the default
+**Every key is optional.** Without `flith.conf`, FLith starts with the default
 values. An unknown key or an invalid value is reported with its line number,
-and LITH refuses to start: you never end up with a half-applied configuration.
+and FLith refuses to start: you never end up with a half-applied configuration.
 
-> **Advice:** After any change, run `lith check`: it shows the errors and the
+> **Advice:** After any change, run `flith check`: it shows the errors and the
 > configuration actually in use.
 
 ### 5.2 Network
@@ -532,7 +532,7 @@ and LITH refuses to start: you never end up with a half-applied configuration.
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `PUBLIC_DIR` | `public` | Folder containing the site. Relative path (to the folder where LITH is started) or absolute |
+| `PUBLIC_DIR` | `public` | Folder containing the site. Relative path (to the folder where FLith is started) or absolute |
 | `INDEX_FILE` | `index.html` | File served when a folder is requested (`/` or `/blog/`) |
 | `AUTO_INDEX` | `0` | `1` = list the files of a folder that has no `index.html` |
 | `SPA_FALLBACK` | `0` | `1` = for single-page applications: an unknown address **without extension** (`/profile/42`) returns `index.html` |
@@ -572,7 +572,7 @@ and LITH refuses to start: you never end up with a half-applied configuration.
 | Key | Default | Description |
 |-----|---------|-------------|
 | `LIVE_RELOAD` | `0` | Reloads the browser on every file change (enabled by `--dev`) |
-| `STATUS` | `1` | Enables `/__lith/status` and `/__lith/metrics` |
+| `STATUS` | `1` | Enables `/__flith/status` and `/__flith/metrics` |
 | `STATUS_AUTH` | *(empty)* | `user:password`. Without this key, statistics are only visible from the machine itself |
 
 ### 5.8 Logs and process
@@ -580,9 +580,9 @@ and LITH refuses to start: you never end up with a half-applied configuration.
 | Key | Default | Description |
 |-----|---------|-------------|
 | `LOG_LEVEL` | `info` | Level of detail: `debug`, `info`, `warn`, `error` |
-| `LOG_FILE` | *(empty)* | File to write logs to. Empty = in the terminal (in daemon mode: `lith.log`) |
+| `LOG_FILE` | *(empty)* | File to write logs to. Empty = in the terminal (in daemon mode: `flith.log`) |
 | `ACCESS_LOG` | `1` | One line per request (can be disabled with `-q`) |
-| `PID_FILE` | `lith.pid` | File holding the process number in daemon mode (used by `lith stop`) |
+| `PID_FILE` | `flith.pid` | File holding the process number in daemon mode (used by `flith stop`) |
 
 ### 5.9 Complete configuration examples
 
@@ -632,22 +632,22 @@ HSTS=31536000
 
 These keys only apply to an executable built with `make TLS=1` (chapter 2.3).
 With the standard executable, `TLS_PORT` is **rejected** with a clear message:
-LITH never starts in plain text when you expected encryption.
+FLith never starts in plain text when you expected encryption.
 
 | Key | Default | Description |
 |-----|---------|-------------|
 | `TLS_PORT` | `0` | HTTPS port (`443` in production, `8443` to try it out). `0` = HTTPS disabled. The HTTP port (`PORT`) stays open in parallel and must be different |
 | `TLS_CERT` | *(empty)* | Certificate in PEM format, **full chain** (your certificate followed by the intermediate certificates: `fullchain.pem` with Let's Encrypt) |
 | `TLS_KEY` | *(empty)* | Private key in PEM format (PKCS#8, RSA or EC: `privkey.pem` with Let's Encrypt). Protect this file (`chmod 600`) |
-| `TLS_REDIRECT` | `0` | `1` = the HTTP port answers with a redirect to `https://` (`301` for `GET`/`HEAD`, `308` for other methods, which keeps the body). These stay in plain HTTP: `/__lith/health` (probes, `lith health`) and `/.well-known/acme-challenge/` (Let's Encrypt validation) |
+| `TLS_REDIRECT` | `0` | `1` = the HTTP port answers with a redirect to `https://` (`301` for `GET`/`HEAD`, `308` for other methods, which keeps the body). These stay in plain HTTP: `/__flith/health` (probes, `flith health`) and `/.well-known/acme-challenge/` (Let's Encrypt validation) |
 | `HSTS` | `0` | Duration in seconds of the `Strict-Transport-Security` header, sent over HTTPS only: the browser will use nothing but HTTPS for this site during that time. Start small (`300`), then `31536000` (one year) once you are confident |
 
-Relative paths are relative to the folder where LITH is started (they are
-converted to absolute paths in daemon mode). `lith check` actually loads the
+Relative paths are relative to the folder where FLith is started (they are
+converted to absolute paths in daemon mode). `flith check` actually loads the
 certificate and the key and reports any problem (missing file, unreadable PEM,
 key that does not match the certificate).
 
-What LITH does over HTTPS: TLS 1.3 and TLS 1.2 only, modern cipher suites,
+What FLith does over HTTPS: TLS 1.3 and TLS 1.2 only, modern cipher suites,
 HTTP/1.1 announced through ALPN, session resumption. Everything else works the
 same way: files, gzip, cache, `Range`, keep-alive, proxy (the backend receives
 `X-Forwarded-Proto: https`), live reload over `wss://`, statistics. The
@@ -660,8 +660,8 @@ warning, that is expected):
 ```bash
 openssl req -x509 -newkey rsa:2048 -nodes -days 30 -keyout key.pem -out cert.pem \
   -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
-printf 'TLS_PORT=8443\nTLS_CERT=cert.pem\nTLS_KEY=key.pem\n' >> lith.conf
-lith start          # then https://localhost:8443
+printf 'TLS_PORT=8443\nTLS_CERT=cert.pem\nTLS_KEY=key.pem\n' >> flith.conf
+flith start          # then https://localhost:8443
 ```
 
 > **Tip:** In Git Bash (Windows), prefix the `openssl` command with
@@ -673,7 +673,7 @@ lith start          # then https://localhost:8443
 
 ### 6.1 From the URL path to the file
 
-LITH appends the URL path to the `PUBLIC_DIR` folder:
+FLith appends the URL path to the `PUBLIC_DIR` folder:
 
 | Requested URL | File sent |
 |---------------|-----------|
@@ -688,7 +688,7 @@ and accented names (`café.html`) work on every system, Windows included.
 
 ### 6.2 File types (MIME)
 
-The browser needs to know what it receives. LITH states it in the
+The browser needs to know what it receives. FLith states it in the
 `Content-Type` header based on the extension: `.html`, `.css`, `.js`, `.mjs`,
 `.json`, `.svg`, `.png`, `.jpg`, `.webp`, `.avif`, `.gif`, `.ico`, `.woff2`,
 `.ttf`, `.mp4`, `.webm`, `.mp3`, `.ogg`, `.pdf`, `.wasm`, `.zip`,
@@ -698,9 +698,9 @@ to download it.
 
 ### 6.3 Custom error pages
 
-By default, LITH shows a plain error page. To use your own, create in
+By default, FLith shows a plain error page. To use your own, create in
 `public/` a file named after the code: `404.html`, `403.html`, `500.html`...
-LITH sends it automatically, with the right status code.
+FLith sends it automatically, with the right status code.
 
 ### 6.4 Single-page applications (React, Vue, Angular, Svelte...)
 
@@ -708,7 +708,7 @@ These applications manage their own addresses (`/profile/42`, `/settings`) in
 the browser. But if the user reloads the page or opens a link directly, the
 server receives `/profile/42`, which does not exist on disk.
 
-With `SPA_FALLBACK=1`, LITH returns `index.html` for any unknown address
+With `SPA_FALLBACK=1`, FLith returns `index.html` for any unknown address
 **without extension**; the application then takes over. Missing files with an
 extension (`/logo.png`) still answer `404`, so real errors are not hidden.
 
@@ -727,27 +727,27 @@ network. Hidden files do not appear while `HIDE_DOTFILES=1`.
 
 Files starting with a dot often contain secrets: `.env` (passwords), `.git/`
 (the whole code history), `.htpasswd`... With `HIDE_DOTFILES=1` (the default),
-LITH answers `404` as if they did not exist. Exception: `/.well-known/`, used by
+FLith answers `404` as if they did not exist. Exception: `/.well-known/`, used by
 web standards (certificates, `security.txt`...).
 
 ### 6.7 Accepted methods
 
-For static files, LITH accepts `GET`, `HEAD` and `OPTIONS`. Any other method
+For static files, FLith accepts `GET`, `HEAD` and `OPTIONS`. Any other method
 (`POST`, `PUT`, `DELETE`...) answers `405 Method Not Allowed`. These methods
 are, however, forwarded as they are to applications behind the proxy
 (chapter 10).
 
-### 6.8 Reserved `/__lith/` addresses
+### 6.8 Reserved `/__flith/` addresses
 
-Paths starting with `/__lith/` are reserved for LITH:
+Paths starting with `/__flith/` are reserved for FLith:
 
 | Address | Role |
 |---------|------|
-| `/__lith/health` | Answers `OK`: used by availability probes (Docker, Kubernetes) |
-| `/__lith/status` | Statistics in JSON (chapter 11) |
-| `/__lith/metrics` | Statistics in Prometheus format (chapter 11) |
-| `/__lith/livereload` | WebSocket channel of the automatic reload (chapter 9) |
-| `/__lith/echo` | Diagnostics: with `POST`, returns what LITH received (size, type) |
+| `/__flith/health` | Answers `OK`: used by availability probes (Docker, Kubernetes) |
+| `/__flith/status` | Statistics in JSON (chapter 11) |
+| `/__flith/metrics` | Statistics in Prometheus format (chapter 11) |
+| `/__flith/livereload` | WebSocket channel of the automatic reload (chapter 9) |
+| `/__flith/echo` | Diagnostics: with `POST`, returns what FLith received (size, type) |
 
 ### 6.9 Viewing the site from a phone or another computer
 
@@ -755,28 +755,28 @@ Paths starting with `/__lith/` are reserved for LITH:
 2. Find your computer's address on the network: `ipconfig` (Windows),
    `ip addr` (Linux), *Settings → Network* (macOS). For example `192.168.1.20`.
 3. On the phone, connected to the **same Wi-Fi**, open `http://192.168.1.20:8090`.
-4. If nothing shows up, allow LITH in the **firewall** (Windows usually asks
+4. If nothing shows up, allow FLith in the **firewall** (Windows usually asks
    on first launch).
 
 ---
 
 ## Chapter 7 — Performance
 
-LITH is fast without any tuning. This chapter explains why, and how to adjust it.
+FLith is fast without any tuning. This chapter explains why, and how to adjust it.
 
 ### 7.1 In-memory cache
 
 Reading a file from disk takes time; reading it from RAM is almost instant.
-With `USE_CACHE=1`, the first time a file is requested, LITH keeps it in
+With `USE_CACHE=1`, the first time a file is requested, FLith keeps it in
 memory. The next times, it sends it straight from RAM.
 
-- **Always up to date**: on every request, LITH checks the file's modification
+- **Always up to date**: on every request, FLith checks the file's modification
   date. If it changed, it is reloaded. You can edit your site without
   restarting the server.
 - **Bounded**: total memory never exceeds `CACHE_MAX_SIZE`. When full, the
   least recently requested files are evicted (*LRU* algorithm).
 - Files larger than `CACHE_FILE_MAX` (videos, archives) bypass the cache: they
-  are sent in chunks from disk, never fully loaded into memory. On Linux, LITH
+  are sent in chunks from disk, never fully loaded into memory. On Linux, FLith
   uses `sendfile()`, which moves data from disk to network without even
   copying it into the program.
 
@@ -784,19 +784,19 @@ memory. The next times, it sends it straight from RAM.
 
 Text files compress very well: an HTML or JavaScript file often loses
 **60 to 75%** of its size. With `GZIP=1`, if the browser accepts it
-(`Accept-Encoding: gzip` header, sent by every modern browser), LITH sends the
+(`Accept-Encoding: gzip` header, sent by every modern browser), FLith sends the
 compressed version.
 
 - The compressed version is computed **only once** and then cached.
 - Images, videos and archives (already compressed) are not compressed again.
 - Neither are files under 256 bytes (no gain).
-- Compression is **built into LITH** (no external library).
+- Compression is **built into FLith** (no external library).
 
 ### 7.3 "You already have the right version": ETag and 304
 
 Every file sent carries a **tag** (`ETag`) and its modification date
 (`Last-Modified`). When the browser asks for the file again, it presents its
-tag; if the file has not changed, LITH simply answers `304 Not Modified`,
+tag; if the file has not changed, FLith simply answers `304 Not Modified`,
 without sending the content again. Result: pages that display instantly and
 saved bandwidth.
 
@@ -815,27 +815,27 @@ asking again:
 ### 7.5 Partial requests (video, download resume)
 
 When you skip ahead in a video, the browser only asks for a piece of the
-file: `Range: bytes=1000000-2000000`. LITH answers `206 Partial Content` with
+file: `Range: bytes=1000000-2000000`. FLith answers `206 Partial Content` with
 exactly that piece. This allows smooth video and audio playback, and resuming
 interrupted downloads.
 
 ### 7.6 Keep-alive and threads
 
-- **Keep-alive**: opening a network connection takes time. LITH keeps the
+- **Keep-alive**: opening a network connection takes time. FLith keeps the
   connection open for a few seconds (`KEEPALIVE_TIMEOUT`) so that the browser
   can send the next requests over it (CSS, images...).
-- **Threads**: LITH serves several visitors at the same time thanks to a group
+- **Threads**: FLith serves several visitors at the same time thanks to a group
   of "workers" (threads) created at startup. The automatic number almost always
   fits. If many visitors stay connected for a long time, increase `THREADS`.
-- **Under heavy load**, when visitors are waiting for a free thread, LITH
+- **Under heavy load**, when visitors are waiting for a free thread, FLith
   closes idle connections after each response to serve everyone fairly.
 
 ### 7.7 Orders of magnitude
 
-On an ordinary laptop, LITH 1.0.0 serves several thousand requests per second
+On an ordinary laptop, FLith serves several thousand requests per second
 with less than 10 MB of memory. The automated tests send thousands of
 concurrent requests without errors or resource leaks. The limiting factor is
-usually the network, not LITH.
+usually the network, not FLith.
 
 ---
 
@@ -843,7 +843,7 @@ usually the network, not LITH.
 
 ### 8.1 Automatic protections
 
-Without any configuration, LITH:
+Without any configuration, FLith:
 
 | Protection | Against what |
 |------------|--------------|
@@ -896,7 +896,7 @@ CORS_ORIGIN=*                      # everyone
 CORS_ORIGIN=https://site-a.com     # a single site
 ```
 
-LITH then adds `Access-Control-Allow-Origin` and answers the prior check
+FLith then adds `Access-Control-Allow-Origin` and answers the prior check
 requests (`OPTIONS`, called *preflight*).
 
 ### 8.5 Limiting the number of requests per visitor
@@ -912,7 +912,7 @@ uses one token; empty bucket = `429 Too Many Requests` response with
 `Retry-After: 1`. A normal page (HTML + CSS + images) goes through easily; a
 bot sending hundreds of requests is slowed down.
 
-> **Warning:** If LITH is behind another proxy (Caddy, nginx), every request
+> **Warning:** If FLith is behind another proxy (Caddy, nginx), every request
 > seems to come from `127.0.0.1`: in that case, do the rate limiting in that proxy.
 
 ### 8.6 Protecting an area with a password
@@ -930,7 +930,7 @@ also protects proxy routes.
 > **Important:** Basic authentication sends the password with every request,
 > merely encoded (not encrypted). On the Internet, use it **only behind
 > HTTPS** (chapter 12.4). Since the password is written in plain text in
-> `lith.conf`, protect that file (`chmod 600 lith.conf` on Linux).
+> `flith.conf`, protect that file (`chmod 600 flith.conf` on Linux).
 
 ### 8.7 HTTPS
 
@@ -938,12 +938,12 @@ HTTPS encrypts the exchanges (the browser padlock) and proves to the visitor
 that they are really talking to your site. It is essential for a public site,
 and mandatory as soon as there is a password (`AUTH`) or a form. Two options:
 
-- **Built-in HTTPS**: build LITH with `make TLS=1`, then set `TLS_PORT`,
+- **Built-in HTTPS**: build FLith with `make TLS=1`, then set `TLS_PORT`,
   `TLS_CERT` and `TLS_KEY` (chapter 5.10). Encryption is handled by a small
   module written in Rust with the **rustls** library, memory-safe and audited
-  (chapter 16.4); the rest of LITH does not change.
-- **HTTPS in front of LITH**: a tool such as **Caddy** obtains and renews
-  certificates by itself, and forwards requests to LITH locally.
+  (chapter 16.4); the rest of FLith does not change.
+- **HTTPS in front of FLith**: a tool such as **Caddy** obtains and renews
+  certificates by itself, and forwards requests to FLith locally.
 
 The step-by-step guide for both methods is in [chapter 12.4](#124-adding-https).
 
@@ -954,19 +954,19 @@ Once HTTPS is in place:
   browser remembers it for the whole duration given, even if you remove HTTPS
   afterwards. Test first with a small value (`HSTS=300`).
 
-LITH only accepts TLS 1.2 and TLS 1.3: browsers older than about ten years
+FLith only accepts TLS 1.2 and TLS 1.3: browsers older than about ten years
 (Internet Explorer 10 and earlier, Android 4.x) will not be able to connect.
 
 ### 8.8 Checklist before publishing a site
 
-- [ ] HTTPS in place: `make TLS=1` + `TLS_PORT`, or a proxy in front of LITH (Caddy, nginx, Cloudflare...).
-- [ ] `TLS_REDIRECT=1`, then `HSTS` once HTTPS is validated; private key readable by LITH only.
+- [ ] HTTPS in place: `make TLS=1` + `TLS_PORT`, or a proxy in front of FLith (Caddy, nginx, Cloudflare...).
+- [ ] `TLS_REDIRECT=1`, then `HSTS` once HTTPS is validated; private key readable by FLith only.
 - [ ] `HIDE_DOTFILES=1` and no secret file in `public/`.
-- [ ] Long and unique `AUTH` / `STATUS_AUTH` passwords, `lith.conf` protected.
-- [ ] `RATE_LIMIT` configured (in LITH or in the proxy in front).
+- [ ] Long and unique `AUTH` / `STATUS_AUTH` passwords, `flith.conf` protected.
+- [ ] `RATE_LIMIT` configured (in FLith or in the proxy in front).
 - [ ] A tested `CSP`.
-- [ ] LITH run by an unprivileged user (not `root`).
-- [ ] `lith check` without errors.
+- [ ] FLith run by an unprivileged user (not `root`).
+- [ ] `flith check` without errors.
 
 ---
 
@@ -975,7 +975,7 @@ LITH only accepts TLS 1.2 and TLS 1.3: browsers older than about ten years
 ### 9.1 Using it
 
 ```bash
-lith start --dev
+flith start --dev
 ```
 
 Open your site, edit a file in `public/` and save: the browser reloads **by
@@ -983,18 +983,18 @@ itself** in about one second. No more F5!
 
 `--dev` enables `LIVE_RELOAD=1` and `CACHE_CONTROL=no-store` (the browser keeps
 nothing in cache, you always see the latest version). You can also put
-`LIVE_RELOAD=1` in `lith.conf`.
+`LIVE_RELOAD=1` in `flith.conf`.
 
 ### 9.2 How it works
 
-1. When LITH sends an HTML page, it adds a small script (≈ 300 characters)
+1. When FLith sends an HTML page, it adds a small script (≈ 300 characters)
    right before `</body>`.
-2. This script opens a **WebSocket** to `/__lith/livereload`: a connection
+2. This script opens a **WebSocket** to `/__flith/livereload`: a connection
    that stays open and lets the server send a message to the browser at any time.
-3. On its side, LITH scans the `public/` folder every second. As soon as a
+3. On its side, FLith scans the `public/` folder every second. As soon as a
    file is added, modified or deleted, it sends the `reload` message to every
    connected browser.
-4. The script receives `reload` and reloads the page. If LITH restarts, the
+4. The script receives `reload` and reloads the page. If FLith restarts, the
    script reconnects by itself.
 
 The HTML file on your disk is never modified: the script is only added to the
@@ -1014,7 +1014,7 @@ response that is sent.
 ### 10.1 The principle
 
 Your site has a static part (HTML, CSS) and an API written in Node.js, Python,
-Go, PHP... running on port 3000. Rather than exposing two addresses, LITH
+Go, PHP... running on port 3000. Rather than exposing two addresses, FLith
 serves the files and **forwards** to the application everything that starts
 with `/api`:
 
@@ -1041,7 +1041,7 @@ http.createServer((req, res) => {
 }).listen(3000, '127.0.0.1');
 ```
 
-`lith.conf`:
+`flith.conf`:
 
 ```ini
 PORT=8090
@@ -1050,7 +1050,7 @@ PROXY=/api http://127.0.0.1:3000
 
 ```bash
 node app.js          # in a first terminal
-lith start           # in a second one
+flith start           # in a second one
 ```
 
 `http://localhost:8090/` shows your site, and `http://localhost:8090/api/test`
@@ -1066,19 +1066,19 @@ PROXY=/api http://127.0.0.1:3000, http://127.0.0.1:3001, http://10.0.0.5:3000
 ```
 
 - Requests are distributed **in turn** (*round-robin*).
-- If a copy does not answer, LITH marks it **out of service**, moves on to the
+- If a copy does not answer, FLith marks it **out of service**, moves on to the
   next one, and writes it in the log ("backend out of service"):
   `WARN  Proxy : backend 127.0.0.1:3001 hors service`.
-- Every `HEALTH_CHECK_INTERVAL` seconds, LITH tests the copies again; as soon
+- Every `HEALTH_CHECK_INTERVAL` seconds, FLith tests the copies again; as soon
   as a copy answers again, it is brought back.
 - If no copy answers: `502 Bad Gateway`. If a copy takes more than
   `PROXY_TIMEOUT` seconds to answer: `504 Gateway Timeout`.
 
-The state of each backend is visible in `/__lith/status`.
+The state of each backend is visible in `/__flith/status`.
 
 ### 10.4 What the application receives
 
-LITH adds standard headers so that the application knows the real visitor:
+FLith adds standard headers so that the application knows the real visitor:
 
 | Header | Content |
 |--------|---------|
@@ -1091,7 +1091,7 @@ The original `Host` header is kept. The `X-Forwarded-*` and `X-Real-IP` headers
 sent by the visitor themselves are replaced (except `X-Forwarded-For`, which is
 appended to): the application can therefore trust `X-Forwarded-Proto` to know
 whether the connection was encrypted (`Secure` cookies, absolute links...). The
-LITH → backend link stays in plain HTTP: keep your backends on `127.0.0.1` or
+FLith → backend link stays in plain HTTP: keep your backends on `127.0.0.1` or
 on a private network.
 
 ### 10.5 Several routes
@@ -1103,10 +1103,10 @@ PROXY=/api/v2 http://127.0.0.1:5000
 ```
 
 The most specific route wins: `/api/v2/users` goes to port 5000, `/api/users`
-to port 3000. A `PROXY=/ http://...` route forwards **everything** (LITH then
+to port 3000. A `PROXY=/ http://...` route forwards **everything** (FLith then
 becomes a pure proxy in front of your application).
 
-### 10.6 Limits of 1.0.0
+### 10.6 Limits of 2.0.0
 
 - `http://` backends only (no `https://`).
 - A new connection to the backend for each request, and the connection with
@@ -1125,7 +1125,7 @@ becomes a pure proxy in front of your application).
 Two kinds of lines:
 
 ```text
-[2026-10-18 10:00:00] INFO  LITH 1.0.0 prêt : http://localhost:8090 ...
+[2026-10-18 10:00:00] INFO  FLith 2.0.0 prêt : http://localhost:8090 ...
 [2026-10-18 10:00:05] 127.0.0.1 "GET /index.html HTTP/1.1" 200 772 0ms "Mozilla/5.0 ..."
 ```
 
@@ -1134,20 +1134,20 @@ Two kinds of lines:
   `IP "METHOD PATH VERSION" CODE BYTES DURATION "BROWSER"`.
 
 Settings: `LOG_LEVEL=debug` to see everything (useful for troubleshooting),
-`LOG_FILE=lith.log` to write to a file, `ACCESS_LOG=0` or `-q` to hide the
+`LOG_FILE=flith.log` to write to a file, `ACCESS_LOG=0` or `-q` to hide the
 access log.
 
-### 11.2 `/__lith/health`: "are you alive?"
+### 11.2 `/__flith/health`: "are you alive?"
 
 Answers `200 OK` with the text `OK`. Open to everyone. Used by Docker,
-Kubernetes, load balancers and the `lith health` command.
+Kubernetes, load balancers and the `flith health` command.
 
-### 11.3 `/__lith/status`: the JSON dashboard
+### 11.3 `/__flith/status`: the JSON dashboard
 
 ```json
 {
-  "server": "LITH",
-  "version": "1.0.0",
+  "server": "FLith",
+  "version": "2.0.0",
   "started_at": "2026-10-18T08:00:00Z",
   "uptime_seconds": 3600,
   "pid": 4242,
@@ -1169,20 +1169,20 @@ Kubernetes, load balancers and the `lith health` command.
 never a request relayed by a proxy. To access it remotely, set
 `STATUS_AUTH=user:password`. To disable it completely: `STATUS=0`.
 
-### 11.4 `/__lith/metrics`: for Prometheus and Grafana
+### 11.4 `/__flith/metrics`: for Prometheus and Grafana
 
 The same statistics in the text format of **Prometheus**, the most widely used
 monitoring tool (often paired with **Grafana** for charts):
 
 ```text
-lith_info{version="1.0.0"} 1
-lith_uptime_seconds 3600
-lith_connections_active 3
-lith_requests_total{class="2xx"} 4990
-lith_requests_total{class="4xx"} 19
-lith_bytes_sent_total 9482635
-lith_cache_hits_total 4300
-lith_backend_up{route="/api",backend="127.0.0.1:3000"} 1
+flith_info{version="2.0.0"} 1
+flith_uptime_seconds 3600
+flith_connections_active 3
+flith_requests_total{class="2xx"} 4990
+flith_requests_total{class="4xx"} 19
+flith_bytes_sent_total 9482635
+flith_cache_hits_total 4300
+flith_backend_up{route="/api",backend="127.0.0.1:3000"} 1
 ...
 ```
 
@@ -1190,8 +1190,8 @@ Prometheus configuration (`prometheus.yml`):
 
 ```yaml
 scrape_configs:
-  - job_name: lith
-    metrics_path: /__lith/metrics
+  - job_name: flith
+    metrics_path: /__flith/metrics
     static_configs:
       - targets: ['127.0.0.1:8090']
     # if STATUS_AUTH is set:
@@ -1208,42 +1208,42 @@ scrape_configs:
 |-----------|----------------------|
 | A Linux server (VPS, Raspberry Pi) | **systemd** (12.3) + built-in HTTPS (`make TLS=1`) or **Caddy** (12.4) |
 | A container platform (Docker, Kubernetes, Cloud Run...) | **Docker** (12.5) |
-| Quick test on a Linux server | `lith start -d` / `lith stop` (12.2) |
+| Quick test on a Linux server | `flith start -d` / `flith stop` (12.2) |
 | Windows | Task Scheduler (12.6) |
 
 ### 12.2 Daemon mode (Linux/macOS)
 
 ```bash
-lith start -d
+flith start -d
 ```
 
-LITH detaches from the terminal (you can close it) and keeps running. It
+FLith detaches from the terminal (you can close it) and keeps running. It
 prints where its log and PID file are and how to stop it:
 
 ```text
-LITH démarre en arrière-plan sur le port 8090.
-  Journal : /home/me/my-site/lith.log
-  PID     : /home/me/my-site/lith.pid
-  Arrêt   : lith stop
+FLith démarre en arrière-plan sur le port 8090.
+  Journal : /home/me/my-site/flith.log
+  PID     : /home/me/my-site/flith.pid
+  Arrêt   : flith stop
 ```
 
-`lith stop` (run from the same folder, or with `-c` pointing to the same
+`flith stop` (run from the same folder, or with `-c` pointing to the same
 configuration file) reads the PID file, requests a graceful shutdown and waits
 for it to finish.
 
 ### 12.3 With systemd (recommended on Linux)
 
-systemd starts LITH with the machine and restarts it if something goes wrong.
-Create `/etc/systemd/system/lith.service`:
+systemd starts FLith with the machine and restarts it if something goes wrong.
+Create `/etc/systemd/system/flith.service`:
 
 ```ini
 [Unit]
-Description=LITH - web server
+Description=FLith - web server
 After=network.target
 
 [Service]
 WorkingDirectory=/srv/my-site
-ExecStart=/usr/local/bin/lith start
+ExecStart=/usr/local/bin/flith start
 Restart=on-failure
 User=www-data
 Group=www-data
@@ -1259,10 +1259,10 @@ WantedBy=multi-user.target
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl enable --now lith     # start now and at every boot
-systemctl status lith                # status
-journalctl -u lith -f                # live log
-sudo systemctl restart lith          # after changing lith.conf
+sudo systemctl enable --now flith     # start now and at every boot
+systemctl status flith                # status
+journalctl -u flith -f                # live log
+sudo systemctl restart flith          # after changing flith.conf
 ```
 
 ### 12.4 Adding HTTPS
@@ -1271,69 +1271,69 @@ Common prerequisites: a domain name pointing to your server, and ports 80 and
 443 open. Two methods; the first keeps a single program, the second fully
 automates certificates.
 
-#### Method A: HTTPS built into LITH (`make TLS=1`) + Let's Encrypt
+#### Method A: HTTPS built into FLith (`make TLS=1`) + Let's Encrypt
 
-1. Build and install LITH with HTTPS (chapter 2.3):
+1. Build and install FLith with HTTPS (chapter 2.3):
 
    ```bash
-   make TLS=1 && sudo install -m 755 bin/lith /usr/local/bin/lith
+   make TLS=1 && sudo install -m 755 bin/flith /usr/local/bin/flith
    ```
 
-2. First start LITH **in plain HTTP only** on port 80 (systemd service from
+2. First start FLith **in plain HTTP only** on port 80 (systemd service from
    12.3, with `PORT=80`): a reachable site is needed to obtain the first
    certificate.
 
 3. Get the certificate with [certbot](https://certbot.eff.org) in *webroot*
    mode: certbot drops a file into `public/.well-known/acme-challenge/`, which
-   LITH serves (this folder is never hidden, nor redirected to HTTPS).
+   FLith serves (this folder is never hidden, nor redirected to HTTPS).
 
    ```bash
    sudo certbot certonly --webroot -w /srv/my-site/public -d mysite.com
    ```
 
 4. The files in `/etc/letsencrypt/live/` are readable by `root` only. Copy
-   them for the LITH user, on every renewal, with a small script
-   `/etc/letsencrypt/renewal-hooks/deploy/lith.sh` (make it executable with
+   them for the FLith user, on every renewal, with a small script
+   `/etc/letsencrypt/renewal-hooks/deploy/flith.sh` (make it executable with
    `chmod +x`):
 
    ```bash
    #!/bin/sh
-   install -d -o www-data -m 700 /etc/lith
-   install -o www-data -m 600 "$RENEWED_LINEAGE/fullchain.pem" "$RENEWED_LINEAGE/privkey.pem" /etc/lith/
-   systemctl restart lith      # LITH reads the certificate again at startup
+   install -d -o www-data -m 700 /etc/flith
+   install -o www-data -m 600 "$RENEWED_LINEAGE/fullchain.pem" "$RENEWED_LINEAGE/privkey.pem" /etc/flith/
+   systemctl restart flith      # FLith reads the certificate again at startup
    ```
 
    Run it once by hand:
-   `sudo RENEWED_LINEAGE=/etc/letsencrypt/live/mysite.com sh /etc/letsencrypt/renewal-hooks/deploy/lith.sh`.
+   `sudo RENEWED_LINEAGE=/etc/letsencrypt/live/mysite.com sh /etc/letsencrypt/renewal-hooks/deploy/flith.sh`.
 
-5. Enable HTTPS in `lith.conf`, check, restart:
+5. Enable HTTPS in `flith.conf`, check, restart:
 
    ```ini
    PORT=80
    TLS_PORT=443
-   TLS_CERT=/etc/lith/fullchain.pem
-   TLS_KEY=/etc/lith/privkey.pem
+   TLS_CERT=/etc/flith/fullchain.pem
+   TLS_KEY=/etc/flith/privkey.pem
    TLS_REDIRECT=1
    HSTS=300            # switch to 31536000 once everything works
    ```
 
    ```bash
-   lith check && sudo systemctl restart lith
+   flith check && sudo systemctl restart flith
    ```
 
 Your site answers at `https://mysite.com`; `http://mysite.com` redirects to it.
 certbot renews the certificate automatically and the script above restarts
-LITH (a few milliseconds of interruption). The
+FLith (a few milliseconds of interruption). The
 `AmbientCapabilities=CAP_NET_BIND_SERVICE` line from 12.3 allows ports 80 and
 443 without `root`.
 
-#### Method B: Caddy in front of LITH
+#### Method B: Caddy in front of FLith
 
 [Caddy](https://caddyserver.com) automatically obtains and renews free HTTPS
-certificates (Let's Encrypt), without any script. LITH can then stay built
+certificates (Let's Encrypt), without any script. FLith can then stay built
 without TLS.
 
-1. Configure LITH to listen locally only:
+1. Configure FLith to listen locally only:
 
    ```ini
    HOST=127.0.0.1
@@ -1354,44 +1354,44 @@ without TLS.
 With **nginx**, the equivalent is a `location / { proxy_pass http://127.0.0.1:8090; }`
 block in a server configured with a certificate (for example through `certbot`).
 
-> **Tip:** Behind Caddy or nginx, every request reaches LITH from `127.0.0.1`:
+> **Tip:** Behind Caddy or nginx, every request reaches FLith from `127.0.0.1`:
 > configure rate limiting in the proxy in front, and use `STATUS_AUTH` if you
-> want to view `/__lith/status` remotely (LITH automatically refuses relayed
+> want to view `/__flith/status` remotely (FLith automatically refuses relayed
 > requests without a password).
 
 ### 12.5 Deploying with Docker
 
-The provided `Dockerfile` builds LITH as a static executable and produces a
-**`scratch`** (empty) image that only contains LITH and the site: about
+The provided `Dockerfile` builds FLith as a static executable and produces a
+**`scratch`** (empty) image that only contains FLith and the site: about
 **340 KB**, with no shell or operating system to update.
 
-The official image is published on Docker Hub as **`fomadev0/lith`**, for
+The official image is published on Docker Hub as **`fomadev0/flith`**, for
 `linux/amd64` and `linux/arm64`, every time a version is released:
 
 | Tag | Content | When to use it |
 |-----|---------|----------------|
-| `fomadev0/lith:1.0.0` | Exactly version 1.0.0, never changes | Production: you decide when to update |
-| `fomadev0/lith:1.0` | Latest 1.0.x (bug fixes) | Production with automatic fixes |
-| `fomadev0/lith:latest` | Latest stable version | Trying it out |
+| `fomadev0/flith:2.0.0` | Exactly version 2.0.0, never changes | Production: you decide when to update |
+| `fomadev0/flith:1.0` | Latest 1.0.x (bug fixes) | Production with automatic fixes |
+| `fomadev0/flith:latest` | Latest stable version | Trying it out |
 
 ```bash
 # Serve the sample site
-docker run -d -p 8090:8090 --name lith fomadev0/lith:1.0.0
+docker run -d -p 8090:8090 --name flith fomadev0/flith:2.0.0
 
 # Serve your own site (mounted read-only)
-docker run -d -p 8090:8090 -v "$PWD/public:/srv/public:ro" fomadev0/lith:1.0.0
+docker run -d -p 8090:8090 -v "$PWD/public:/srv/public:ro" fomadev0/flith:2.0.0
 
 # With your own configuration
-docker run -d -p 8090:8090 -v "$PWD/lith.conf:/lith.conf:ro" -v "$PWD/public:/srv/public:ro" fomadev0/lith:1.0.0
+docker run -d -p 8090:8090 -v "$PWD/flith.conf:/flith.conf:ro" -v "$PWD/public:/srv/public:ro" fomadev0/flith:2.0.0
 
 # Or build the image yourself from the sources
-docker build -t lith .
+docker build -t flith .
 ```
 
-Inside the container: the configuration is `/lith.conf`, the site
-`/srv/public` (see `docker/lith.conf`). LITH runs there without privileges
+Inside the container: the configuration is `/flith.conf`, the site
+`/srv/public` (see `docker/flith.conf`). FLith runs there without privileges
 (user 65534), stops gracefully with `docker stop`, and a **HEALTHCHECK** probe
-(`lith health`) shows its state in `docker ps`.
+(`flith health`) shows its state in `docker ps`.
 
 The image is built **without HTTPS** to stay tiny: on a container platform,
 encryption is usually handled by the *ingress* or the load balancer in front
@@ -1402,47 +1402,47 @@ of the container.
 ```yaml
 services:
   web:
-    image: fomadev0/lith:1.0.0    # or "build: ." to build from the sources
+    image: fomadev0/flith:2.0.0    # or "build: ." to build from the sources
     ports: ["8090:8090"]
     volumes:
       - ./public:/srv/public:ro
     restart: unless-stopped
 ```
 
-**Kubernetes**: use `/__lith/health` for probes:
+**Kubernetes**: use `/__flith/health` for probes:
 
 ```yaml
 livenessProbe:
-  httpGet: { path: /__lith/health, port: 8090 }
+  httpGet: { path: /__flith/health, port: 8090 }
 readinessProbe:
-  httpGet: { path: /__lith/health, port: 8090 }
+  httpGet: { path: /__flith/health, port: 8090 }
 ```
 
 ### 12.6 On Windows
 
-Daemon mode does not exist on Windows. To start LITH with the machine:
+Daemon mode does not exist on Windows. To start FLith with the machine:
 
 1. Open the **Task Scheduler** → *Create Task*.
 2. *General*: check "Run whether user is logged on or not".
 3. *Triggers*: "At startup".
-4. *Actions*: program `C:\lith\bin\lith.exe`, arguments `start`,
-   "Start in": your site's folder (the one containing `lith.conf`).
+4. *Actions*: program `C:\flith\bin\flith.exe`, arguments `start`,
+   "Start in": your site's folder (the one containing `flith.conf`).
 
-To stop it: `taskkill /IM lith.exe`, or from the Task Scheduler.
+To stop it: `taskkill /IM flith.exe`, or from the Task Scheduler.
 
-### 12.7 Updating LITH
+### 12.7 Updating FLith
 
 1. Download (or build) the new version.
 2. Read the [CHANGELOG](CHANGELOG.md).
-3. Run `lith check` with your current configuration.
-4. Replace the executable and restart (`systemctl restart lith`,
-   `lith stop && lith start -d`, or a new Docker image).
+3. Run `flith check` with your current configuration.
+4. Replace the executable and restart (`systemctl restart flith`,
+   `flith stop && flith start -d`, or a new Docker image).
 
 ---
 
-## Chapter 13 — How LITH works inside
+## Chapter 13 — How FLith works inside
 
-This chapter is for the curious and for contributors. It is not needed to use LITH.
+This chapter is for the curious and for contributors. It is not needed to use FLith.
 
 ### 13.1 Overview
 
@@ -1464,7 +1464,7 @@ This chapter is for the curious and for contributors. It is not needed to use LI
 5. **Body**: if `Content-Length` is present (and ≤ `MAX_BODY_SIZE`), the body
    is read entirely into memory.
 6. **Routing** (`router.c`), in this order: rate limit → known method → safe
-   path → internal `/__lith/` routes → `AUTH` → `PROXY` → `OPTIONS` →
+   path → internal `/__flith/` routes → `AUTH` → `PROXY` → `OPTIONS` →
    `GET`/`HEAD` on files.
 7. **Response** (`response.c`): building the common headers (date, server,
    security, CORS, keep-alive), then sending the body.
@@ -1479,8 +1479,8 @@ This chapter is for the curious and for contributors. It is not needed to use LI
 |--------|----------------|
 | `platform.c` | The only file that knows the Windows/POSIX differences: sockets, UTF-8 files, time, memory |
 | `server.c` | Listening (HTTP and HTTPS), thread pool, connection loop, graceful shutdown |
-| `tls.c` | Connection I/O (`LithStream`): direct socket, or through the TLS module when the connection is encrypted |
-| `tls/` (Rust) | Optional HTTPS module (`make TLS=1`): rustls behind a small C API (`tls/lith_tls.h`) |
+| `tls.c` | Connection I/O (`FlithStream`): direct socket, or through the TLS module when the connection is encrypted |
+| `tls/` (Rust) | Optional HTTPS module (`make TLS=1`): rustls behind a small C API (`tls/flith_tls.h`) |
 | `http_parser.c` | HTTP parsing, MIME types, HTTP dates, `Range` ranges, path safety |
 | `router.c` | Routing and internal routes |
 | `static.c` | Files: 304, Range, cache, gzip, chunked sending / `sendfile`, directory listing, SPA |
@@ -1497,10 +1497,10 @@ This chapter is for the curious and for contributors. It is not needed to use LI
 
 - **A thread pool rather than an event loop** (`epoll`/`kqueue`): the code
   stays simple, readable and identical on the three systems. The number of
-  threads is high by default (idle threads cost almost nothing) and LITH
+  threads is high by default (idle threads cost almost nothing) and FLith
   releases idle connections when clients are waiting.
 - **A TLS module that never touches the network**: the Rust code receives the
-  bytes read by LITH (`rtls_feed`), returns the plain text (`rtls_read`),
+  bytes read by FLith (`rtls_feed`), returns the plain text (`rtls_read`),
   encrypts responses (`rtls_write`) and hands over the bytes to send
   (`rtls_take_output`). Sockets, timeouts, keep-alive and anti-slowloris
   protections stay in the C code, identical for HTTP and HTTPS. Over HTTPS,
@@ -1510,10 +1510,10 @@ This chapter is for the curious and for contributors. It is not needed to use LI
   never blocks the others, and a file can be replaced or evicted while it is
   being sent, safely.
 - **Zero dependencies**: SHA-1, Base64, CRC-32 and gzip compression are
-  implemented inside LITH (≈ 400 lines). The compressor uses LZ77 with fixed
+  implemented inside FLith (≈ 400 lines). The compressor uses LZ77 with fixed
   Huffman codes: slightly less efficient than zlib at its maximum level, but
   very fast, easy to verify, and the result is cached.
-- **UTF-8 paths everywhere**: on Windows, LITH converts paths to the Unicode
+- **UTF-8 paths everywhere**: on Windows, FLith converts paths to the Unicode
   APIs (`_wfopen`, `FindFirstFileW`) to handle accented characters.
 - **Graceful shutdown**: signals (Ctrl+C, `SIGTERM`) only raise an atomic
   flag; threads see it and finish their current work.
@@ -1521,7 +1521,7 @@ This chapter is for the curious and for contributors. It is not needed to use LI
   limiting) and atomic counters: the configuration is read-only once the
   server has started.
 
-### 13.5 Known limits of 1.0.0
+### 13.5 Known limits of 2.0.0
 
 | Limit | Value |
 |-------|-------|
@@ -1541,14 +1541,14 @@ This chapter is for the curious and for contributors. It is not needed to use LI
 
 | Command | Effect |
 |---------|--------|
-| `make` | Builds `bin/lith` |
+| `make` | Builds `bin/flith` |
 | `make test` | Builds and runs the unit tests |
 | `make integration` | Runs the integration tests (bash + curl) |
 | `make DEBUG=1` | Debug build, with AddressSanitizer and UBSan (except on Windows) |
 | `make STATIC=1` | Static executable (no shared library required) |
 | `make TLS=1` | Adds HTTPS (Rust `tls/` module, requires `cargo`). Repeat it on every command: `make TLS=1 test`, `make TLS=1 integration` |
 | `make CFLAGS="-O3 -march=native"` | Custom compiler options |
-| `make install` / `make uninstall` | Installs / removes `lith` in `$(PREFIX)/bin` (default `/usr/local`) |
+| `make install` / `make uninstall` | Installs / removes `flith` in `$(PREFIX)/bin` (default `/usr/local`) |
 | `make clean` | Removes `build/` and `bin/` |
 | `make distclean` | Also removes the Rust build (`tls/target/`) |
 
@@ -1558,7 +1558,7 @@ This chapter is for the curious and for contributors. It is not needed to use LI
   requests), path safety, MIME, dates, ranges, SHA-1, Base64, CRC-32,
   WebSocket, configuration... The gzip compressor is checked by an independent
   mini-decompressor written in the test.
-- **Integration tests** (`tests/integration.sh`): real LITH servers are
+- **Integration tests** (`tests/integration.sh`): real FLith servers are
   started, then queried with `curl` and raw TCP connections: files, security,
   304, Range, gzip, limits, keep-alive, pipelining, slowloris, CORS, rate
   limiting, proxy with backend failure, WebSocket and reload frame, protected
@@ -1581,7 +1581,7 @@ without HTTPS), and builds the Docker image, on every `push`.
 1. Read [CONTRIBUTING.md](CONTRIBUTING.md) (code and license rules).
 2. Create a branch: `git checkout -b feature/my-feature`.
 3. System-specific code → `platform.c`. New setting → `config.h`,
-   `config_apply()`, `config_print()`, the `LITH_DEFAULT_CONF` template and
+   `config_apply()`, `config_print()`, the `FLITH_DEFAULT_CONF` template and
    chapter 5 of this document.
 4. Add tests, check `make test`, `make integration` and
    `make DEBUG=1 && make test DEBUG=1`.
@@ -1593,13 +1593,13 @@ without HTTPS), and builds the Docker image, on every `push`.
 
 **The port is already in use.**
 Another program is already listening on that port. Change the port
-(`lith start 8091`) or find the culprit: `netstat -ano | findstr :8090`
+(`flith start 8091`) or find the culprit: `netstat -ano | findstr :8090`
 (Windows), `sudo lsof -i :8090` (Linux/macOS).
 
 **"Permission denied" on port 80 (Linux).**
 Ports below 1024 are reserved for the administrator. Use a port ≥ 1024 behind
 Caddy/nginx, or `AmbientCapabilities=CAP_NET_BIND_SERVICE` with systemd (12.3).
-Do not run LITH as `root`.
+Do not run FLith as `root`.
 
 **My page shows up, but not the CSS or the images.**
 Check the paths in your HTML: `href="/css/style.css"` (from the root) or
@@ -1608,7 +1608,7 @@ Check the paths in your HTML: `href="/css/style.css"` (from the root) or
 uppercase: on Linux, `Logo.png` and `logo.png` are two different files.
 
 **I edit a file but the browser shows the old version.**
-The browser uses its cache. Press Ctrl+F5, or use `lith start --dev`. Also
+The browser uses its cache. Press Ctrl+F5, or use `flith start --dev`. Also
 check `CACHE_CONTROL`: with a high `max-age`, the browser does not ask for the
 file again.
 
@@ -1619,32 +1619,32 @@ Enable `SPA_FALLBACK=1` (6.4).
 Same Wi-Fi? `HOST=0.0.0.0`? Firewall allowed? Use the computer's IP address,
 not `localhost` (6.9).
 
-**`/__lith/status` answers 403.**
+**`/__flith/status` answers 403.**
 That is intended: without `STATUS_AUTH`, it is only visible from the machine
 itself, with no proxy in front. Set `STATUS_AUTH=user:password`.
 
 **The proxy answers 502.**
 The application behind it does not answer: is it running? On the right address
-and port? The LITH log tells which backend is "hors service" (out of service).
+and port? The FLith log tells which backend is "hors service" (out of service).
 Test it directly: `curl http://127.0.0.1:3000/`.
 
-**`lith stop` cannot find the PID file.**
-Run it from the same folder as `lith start -d` (or with the same `-c`), because
+**`flith stop` cannot find the PID file.**
+Run it from the same folder as `flith start -d` (or with the same `-c`), because
 the `PID_FILE` path is relative to that folder.
 
 **How do I see what is happening in detail?**
-`LOG_LEVEL=debug`, then watch the log. `lith check` shows the configuration
+`LOG_LEVEL=debug`, then watch the log. `flith check` shows the configuration
 actually in use.
 
-**Is LITH solid enough for production?**
+**Is FLith solid enough for production?**
 Yes, for serving sites and applications of reasonable size: it is tested
 automatically (including under memory sanitizers), protects against common
 attacks and shuts down cleanly. For a public site, enable HTTPS (`make TLS=1`,
 or a proxy in front: 12.4).
 
-**`lith check` says "compilé sans HTTPS" (built without HTTPS).**
+**`flith check` says "compilé sans HTTPS" (built without HTTPS).**
 Your executable was built without the HTTPS option. Rebuild with `make TLS=1`
-(chapter 2.3), or remove `TLS_PORT` from `lith.conf`.
+(chapter 2.3), or remove `TLS_PORT` from `flith.conf`.
 
 **HTTPS: "certificate unreadable" or "the certificate and the key do not match".**
 `TLS_CERT` must contain the certificate in PEM format (text starting with
@@ -1673,8 +1673,8 @@ server, then use `PROXY` (chapter 10).
 
 1.0.0 takes the realistic ideas from the project's original roadmap and
 delivers them in a first stable, tested release. The old intermediate version
-numbers were dropped: LITH starts again cleanly at **1.0.0** and will now
-follow semantic versioning (`MAJOR.MINOR.PATCH`).
+numbers were dropped: the project, then called LITH, started again cleanly at
+**1.0.0** and now follows semantic versioning (`MAJOR.MINOR.PATCH`).
 
 **Already delivered in 1.0.0**:
 
@@ -1688,12 +1688,12 @@ follow semantic versioning (`MAJOR.MINOR.PATCH`).
 | Load balancing | round-robin + failover |
 | Server health checking | periodic health checks |
 | Basic authentication | `AUTH` |
-| Monitoring dashboard | `/__lith/status` (JSON), protected |
-| Prometheus metrics | `/__lith/metrics` |
+| Monitoring dashboard | `/__flith/status` (JSON), protected |
+| Prometheus metrics | `/__flith/metrics` |
 | Zero-copy (`sendfile`) | on Linux |
 | Containerization | `scratch` image ≈ 340 KB + health check, published on Docker Hub |
 
-**Delivered since**: **native HTTPS** (`make TLS=1` option, Rust module +
+**Delivered in 2.0.0**: the new name, FLith, and **native HTTPS** (`make TLS=1` option, Rust module +
 rustls, see 16.4), with HTTP → HTTPS redirect and HSTS.
 
 ### 16.2 Recommended next steps
@@ -1725,13 +1725,13 @@ In order of priority (value for users / effort):
 The original roadmap also contained ideas that do not belong to a web server,
 or not to current technology: quantum computing, DNA storage, interplanetary
 networking, AI self-rewriting code, a dedicated operating system, FPGA, etc.
-They were removed: a project that promises everything delivers nothing. LITH's
+They were removed: a project that promises everything delivers nothing. FLith's
 strength is to be **small, safe, portable and understandable**; every new
 feature must strengthen these qualities. A "mini-WAF" based on SQL/XSS patterns
 was also left out for now: such filters easily block legitimate users and give
 a false sense of security; a CSP and correct application code protect better.
 
-### 16.4 Should LITH be rewritten in Rust?
+### 16.4 Should FLith be rewritten in Rust?
 
 **Recommendation: no rewrite. Keep the core in C11, and bring in Rust only
 where it adds the most value: an optional HTTPS module.**
@@ -1741,7 +1741,7 @@ Why **not** rewrite everything:
 - The 1.0.0 C code is now modular, tested (unit, integration,
   AddressSanitizer, UBSan) and dependency-free. A rewrite would start from
   scratch and delay the real new features accordingly.
-- LITH's identity is lightness and portability: a 300 KB executable that
+- FLith's identity is lightness and portability: a 300 KB executable that
   builds with any C compiler, down to small embedded devices (routers,
   connected objects). A Rust equivalent is larger and requires a heavier
   toolchain, less available on those targets.
@@ -1761,7 +1761,7 @@ This is what was implemented:
 
 - The `tls/` folder contains a Rust library built as a static library
   (`crate-type = ["staticlib"]`, under 300 lines), which exposes about a dozen
-  C functions declared in `tls/lith_tls.h`: create a context with a
+  C functions declared in `tls/flith_tls.h`: create a context with a
   certificate and a key (`rtls_config_new`), accept a connection
   (`rtls_accept`), read (`rtls_feed` + `rtls_read`), write (`rtls_write` +
   `rtls_take_output`), close (`rtls_close`).
@@ -1771,7 +1771,7 @@ This is what was implemented:
 - The crypto provider is **ring** (no need for cmake or nasm), Rust panics are
   set to `abort` and no function panics across the C boundary. Dependency
   versions are pinned by `tls/Cargo.lock` and the build uses `--locked`.
-- Enabled only with `make TLS=1`: without this option, LITH stays 100% C, with
+- Enabled only with `make TLS=1`: without this option, FLith stays 100% C, with
   no dependencies, exactly as before; `tls.c` then boils down to direct
   `recv`/`send` calls.
 
@@ -1783,7 +1783,7 @@ allow adding a second module (mbedTLS) for targets where Rust is not available.
 
 In short: **C for the core (light, portable, already solid), Rust as an
 optional module for HTTPS (where memory safety matters most)**. A complete
-rewrite would only be worth reconsidering if LITH became a much larger project
+rewrite would only be worth reconsidering if FLith became a much larger project
 (HTTP/2, HTTP/3, plugins...) carried by a team comfortable with Rust.
 
 ---
@@ -1792,7 +1792,7 @@ rewrite would only be worth reconsidering if LITH became a much larger project
 
 | Term | Definition |
 |------|------------|
-| **Backend** | Application placed behind LITH, to which it forwards requests (proxy) |
+| **Backend** | Application placed behind FLith, to which it forwards requests (proxy) |
 | **Cache** | A copy kept at hand to go faster (in RAM on the server side, on disk on the browser side) |
 | **Client** | The program making the request: browser, `curl`, mobile app... |
 | **CORS** | Rules that allow (or not) a site to read the responses of another one |
@@ -1828,17 +1828,17 @@ rewrite would only be worth reconsidering if LITH became a much larger project
 ## Appendix A — Cheat sheet
 
 ```bash
-lith init my-site             # create a project
-lith start                    # start (port from lith.conf, 8090 by default)
-lith start 8080 --dev         # another port + auto reload
-lith start -r dist -p 3000    # another folder, another port
-lith start -d && lith stop    # background (Linux/macOS)
-lith check                    # validate the configuration
-lith health                   # is the server answering?
+flith init my-site             # create a project
+flith start                    # start (port from flith.conf, 8090 by default)
+flith start 8080 --dev         # another port + auto reload
+flith start -r dist -p 3000    # another folder, another port
+flith start -d && flith stop    # background (Linux/macOS)
+flith check                    # validate the configuration
+flith health                   # is the server answering?
 ```
 
 ```ini
-# lith.conf - the most useful settings
+# flith.conf - the most useful settings
 PORT=8090
 PUBLIC_DIR=public
 SPA_FALLBACK=1
@@ -1847,7 +1847,7 @@ CSP=default-src 'self'
 AUTH=/admin admin:password
 PROXY=/api http://127.0.0.1:3000
 STATUS_AUTH=admin:password
-LOG_FILE=lith.log
+LOG_FILE=flith.log
 # HTTPS (executable built with: make TLS=1)
 TLS_PORT=443
 TLS_CERT=fullchain.pem
@@ -1858,15 +1858,15 @@ HSTS=31536000
 
 | Address | Role |
 |---------|------|
-| `/__lith/health` | Availability |
-| `/__lith/status` | JSON statistics |
-| `/__lith/metrics` | Prometheus |
+| `/__flith/health` | Availability |
+| `/__flith/status` | JSON statistics |
+| `/__flith/metrics` | Prometheus |
 
 ---
 
-## Appendix B — HTTP status codes used by LITH
+## Appendix B — HTTP status codes used by FLith
 
-| Code | Name | When LITH sends it |
+| Code | Name | When FLith sends it |
 |------|------|--------------------|
 | 101 | Switching Protocols | Opening a WebSocket (live reload) |
 | 200 | OK | File sent |
@@ -1896,4 +1896,4 @@ HSTS=31536000
 
 ---
 
-*LITH 1.0.0 — FomaDev. Distributed under the [Fordima Public License](LICENSE).*
+*FLith 2.0.0 — FomaDev. Distributed under the [Fordima Public License](LICENSE).*

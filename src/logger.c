@@ -24,17 +24,17 @@ static _Atomic int g_min_level = LOG_INFO;
 static FILE *g_out = NULL;      /* NULL => stdout */
 static bool g_colors = false;
 
-int lith_log_init(LogLevel min_level, const char *file_path) {
+int flith_log_init(LogLevel min_level, const char *file_path) {
     pthread_mutex_lock(&g_log_mutex);
     g_min_level = min_level;
     if (g_out) { fclose(g_out); g_out = NULL; }
 
     int rc = 0;
     if (file_path && file_path[0]) {
-        g_out = lith_fopen(file_path, "a");
+        g_out = flith_fopen(file_path, "a");
         if (!g_out) rc = -1;
     }
-    g_colors = (g_out == NULL) && lith_stdout_is_tty();
+    g_colors = (g_out == NULL) && flith_stdout_is_tty();
 #ifdef _WIN32
     if (g_colors) {
         /* Active les séquences ANSI dans la console Windows 10+ */
@@ -51,19 +51,19 @@ int lith_log_init(LogLevel min_level, const char *file_path) {
     return rc;
 }
 
-void lith_log_set_level(LogLevel min_level) {
+void flith_log_set_level(LogLevel min_level) {
     pthread_mutex_lock(&g_log_mutex);
     g_min_level = min_level;
     pthread_mutex_unlock(&g_log_mutex);
 }
 
-void lith_log_close(void) {
+void flith_log_close(void) {
     pthread_mutex_lock(&g_log_mutex);
     if (g_out) { fclose(g_out); g_out = NULL; }
     pthread_mutex_unlock(&g_log_mutex);
 }
 
-const char *lith_log_level_name(LogLevel level) {
+const char *flith_log_level_name(LogLevel level) {
     switch (level) {
         case LOG_DEBUG: return "DEBUG";
         case LOG_INFO:  return "INFO";
@@ -73,7 +73,7 @@ const char *lith_log_level_name(LogLevel level) {
     return "LOG";
 }
 
-bool lith_log_level_parse(const char *s, LogLevel *out) {
+bool flith_log_level_parse(const char *s, LogLevel *out) {
     if (!s) return false;
     if (strcasecmp(s, "debug") == 0) { *out = LOG_DEBUG; return true; }
     if (strcasecmp(s, "info") == 0)  { *out = LOG_INFO;  return true; }
@@ -84,11 +84,11 @@ bool lith_log_level_parse(const char *s, LogLevel *out) {
 
 static void timestamp(char *buf, size_t size) {
     struct tm tm;
-    lith_localtime(time(NULL), &tm);
+    flith_localtime(time(NULL), &tm);
     strftime(buf, size, "%Y-%m-%d %H:%M:%S", &tm);
 }
 
-void lith_log(LogLevel level, const char *format, ...) {
+void flith_log(LogLevel level, const char *format, ...) {
     if ((int)level < atomic_load(&g_min_level)) return;
 
     char msg[2048];
@@ -111,14 +111,14 @@ void lith_log(LogLevel level, const char *format, ...) {
     pthread_mutex_lock(&g_log_mutex);
     FILE *out = g_out ? g_out : stdout;
     if (g_colors)
-        fprintf(out, "[%s] %s%-5s%s %s\n", ts, color, lith_log_level_name(level), CLR_RESET, msg);
+        fprintf(out, "[%s] %s%-5s%s %s\n", ts, color, flith_log_level_name(level), CLR_RESET, msg);
     else
-        fprintf(out, "[%s] %-5s %s\n", ts, lith_log_level_name(level), msg);
+        fprintf(out, "[%s] %-5s %s\n", ts, flith_log_level_name(level), msg);
     fflush(out);
     pthread_mutex_unlock(&g_log_mutex);
 }
 
-void lith_log_access(const char *line) {
+void flith_log_access(const char *line) {
     char ts[32];
     timestamp(ts, sizeof(ts));
     pthread_mutex_lock(&g_log_mutex);

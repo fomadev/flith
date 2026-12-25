@@ -5,7 +5,7 @@
 
 /*
  * tls.c — E/S des connexions clientes : socket brute, ou HTTPS via le module
- * Rust lith_tls (tls/, rustls) quand LITH est compilé avec `make TLS=1`.
+ * Rust flith_tls (tls/, rustls) quand FLith est compilé avec `make TLS=1`.
  *
  * Le module TLS ne voit jamais la socket : on lui passe les octets reçus et on
  * envoie nous-mêmes ce qu'il produit. Les délais (SO_RCVTIMEO), le keep-alive
@@ -18,8 +18,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#ifdef LITH_TLS
-#include "lith_tls.h"
+#ifdef FLITH_TLS
+#include "flith_tls.h"
 
 #define TLS_IO_CHUNK  16384   /* un enregistrement TLS au plus : le texte clair tient dans rustls */
 #define TLS_SLICE_MS  500     /* rend la main à l'appelant pour qu'il vérifie ses délais */
@@ -39,7 +39,7 @@ int tls_server_init(const char *cert, const char *key) {
     char err[512] = "";
     g_tls_cfg = rtls_config_new(cert, key, err, sizeof(err));
     if (!g_tls_cfg) {
-        lith_log(LOG_ERROR, "HTTPS : %s", err);
+        flith_log(LOG_ERROR, "HTTPS : %s", err);
         return -1;
     }
     return 0;
@@ -50,31 +50,31 @@ void tls_server_cleanup(void) {
     g_tls_cfg = NULL;
 }
 
-int lith_stream_start_tls(LithStream *s) {
+int flith_stream_start_tls(FlithStream *s) {
     if (!g_tls_cfg) return -1;
     s->tls = rtls_accept(g_tls_cfg);
     return s->tls ? 0 : -1;
 }
 
 /* Envoie tout ce que le moteur TLS a produit (poignée de main, données, alertes). */
-static int tls_flush(LithStream *s) {
+static int tls_flush(FlithStream *s) {
     unsigned char out[TLS_IO_CHUNK];
     for (;;) {
         long n = rtls_take_output(s->tls, out, sizeof(out));
         if (n < 0) return -1;
         if (n == 0) return 0;
-        if (lith_send_all(s->sock, out, (size_t)n) != 0) return -1;
+        if (flith_send_all(s->sock, out, (size_t)n) != 0) return -1;
     }
 }
 
-static void tls_log_error(const LithStream *s, const char *when) {
+static void tls_log_error(const FlithStream *s, const char *when) {
     char err[256];
     rtls_last_error(s->tls, err, sizeof(err));
-    lith_log(LOG_DEBUG, "HTTPS : %s (%s)", when, err[0] ? err : "connexion interrompue");
+    flith_log(LOG_DEBUG, "HTTPS : %s (%s)", when, err[0] ? err : "connexion interrompue");
 }
 
-static long tls_recv(LithStream *s, void *buf, size_t len) {
-    uint64_t start = lith_now_ms();
+static long tls_recv(FlithStream *s, void *buf, size_t len) {
+    uint64_t start = flith_now_ms();
     unsigned char in[TLS_IO_CHUNK];
     for (;;) {
         long n = rtls_read(s->tls, (unsigned char *)buf, len);
@@ -82,29 +82,29 @@ static long tls_recv(LithStream *s, void *buf, size_t len) {
         if (n == RTLS_EOF) return 0;
         if (n < 0) {
             tls_log_error(s, "lecture impossible");
-            lith_set_last_error(false);
+            flith_set_last_error(false);
             return -1;
         }
         /* Un client qui distille sa poignée de main octet par octet ne doit pas
          * échapper aux délais du serveur : on rend régulièrement la main. */
-        if (lith_now_ms() - start >= TLS_SLICE_MS) {
-            lith_set_last_error(true);
+        if (flith_now_ms() - start >= TLS_SLICE_MS) {
+            flith_set_last_error(true);
             return -1;
         }
 
-        long r = lith_recv(s->sock, in, sizeof(in));
+        long r = flith_recv(s->sock, in, sizeof(in));
         if (r <= 0) return r;   /* fermée, erreur ou délai : l'erreur système est intacte */
         int fe = rtls_feed(s->tls, in, (size_t)r);
         int fl = tls_flush(s);  /* réponse de poignée de main ou alerte */
         if (fe != 0 || fl != 0) {
             if (fe != 0) tls_log_error(s, rtls_is_handshaking(s->tls) ? "poignée de main refusée" : "données invalides");
-            lith_set_last_error(false);
+            flith_set_last_error(false);
             return -1;
         }
     }
 }
 
-static int tls_send_all(LithStream *s, const void *buf, size_t len) {
+static int tls_send_all(FlithStream *s, const void *buf, size_t len) {
     const unsigned char *p = (const unsigned char *)buf;
     int stalled = 0;
     while (len > 0) {
@@ -125,42 +125,42 @@ bool tls_compiled(void) { return false; }
 bool tls_check_files(const char *cert, const char *key, char *err, size_t err_size) {
     (void)cert;
     (void)key;
-    snprintf(err, err_size, "LITH a été compilé sans HTTPS (recompilez avec : make TLS=1)");
+    snprintf(err, err_size, "FLith a été compilé sans HTTPS (recompilez avec : make TLS=1)");
     return false;
 }
 
 int  tls_server_init(const char *cert, const char *key) {
     (void)cert;
     (void)key;
-    lith_log(LOG_ERROR, "HTTPS : LITH a été compilé sans TLS (recompilez avec : make TLS=1)");
+    flith_log(LOG_ERROR, "HTTPS : FLith a été compilé sans TLS (recompilez avec : make TLS=1)");
     return -1;
 }
 
 void tls_server_cleanup(void) {}
 
-int  lith_stream_start_tls(LithStream *s) {
+int  flith_stream_start_tls(FlithStream *s) {
     (void)s;
     return -1;
 }
 
-#endif /* LITH_TLS */
+#endif /* FLITH_TLS */
 
-long lith_stream_recv(LithStream *s, void *buf, size_t len) {
-#ifdef LITH_TLS
+long flith_stream_recv(FlithStream *s, void *buf, size_t len) {
+#ifdef FLITH_TLS
     if (s->tls) return tls_recv(s, buf, len);
 #endif
-    return lith_recv(s->sock, buf, len);
+    return flith_recv(s->sock, buf, len);
 }
 
-int lith_stream_send_all(LithStream *s, const void *buf, size_t len) {
-#ifdef LITH_TLS
+int flith_stream_send_all(FlithStream *s, const void *buf, size_t len) {
+#ifdef FLITH_TLS
     if (s->tls) return tls_send_all(s, buf, len);
 #endif
-    return lith_send_all(s->sock, buf, len);
+    return flith_send_all(s->sock, buf, len);
 }
 
-void lith_stream_close(LithStream *s, bool linger) {
-#ifdef LITH_TLS
+void flith_stream_close(FlithStream *s, bool linger) {
+#ifdef FLITH_TLS
     if (s->tls && !rtls_is_handshaking(s->tls)) {
         rtls_close(s->tls);
         tls_flush(s);
@@ -175,11 +175,11 @@ void lith_stream_close(LithStream *s, bool linger) {
 #endif
         char tmp[4096];
         for (int i = 0; i < 4; i++)
-            if (lith_recv(s->sock, tmp, sizeof(tmp)) <= 0) break;
+            if (flith_recv(s->sock, tmp, sizeof(tmp)) <= 0) break;
     }
-    lith_socket_close(s->sock);
-    s->sock = LITH_INVALID_SOCKET;
-#ifdef LITH_TLS
+    flith_socket_close(s->sock);
+    s->sock = FLITH_INVALID_SOCKET;
+#ifdef FLITH_TLS
     rtls_free(s->tls);
 #endif
     s->tls = NULL;

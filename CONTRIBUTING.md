@@ -1,6 +1,6 @@
-# Contributing to LITH
+# Contributing to FLith
 
-Thank you for your interest in **LITH**! To keep the code portable, safe and
+Thank you for your interest in **FLith**! To keep the code portable, safe and
 consistent, every contribution follows the rules below.
 
 By contributing to this repository, you agree that your code is governed by the
@@ -13,7 +13,7 @@ By contributing to this repository, you agree that your code is governed by the
 1. **Temporary forks only**: a fork is used to propose changes to the official
    repository. Permanent, independent forks intended to bypass the FomaDev
    architecture or license are not allowed.
-2. **Commercial restrictions**: modified versions of LITH, its code or its
+2. **Commercial restrictions**: modified versions of FLith, its code or its
    derivatives may not be distributed, resold or embedded in competing
    commercial software without prior commercial authorization.
 
@@ -29,8 +29,8 @@ By contributing to this repository, you agree that your code is governed by the
   (`cargo`) and `openssl` for the tests.
 
 ```bash
-git clone https://github.com/fomadev/lith.git
-cd lith
+git clone https://github.com/fomadev/flith.git
+cd flith
 git checkout -b feature/my-feature   # or fix/my-fix
 make
 make test
@@ -45,7 +45,7 @@ make integration
 |------|------|
 | `src/main.c` | Command line (`start`, `stop`, `init`, `check`, `health`) |
 | `src/server.c` | Network listening (HTTP and HTTPS), thread pool, connection lifecycle |
-| `src/tls.c` | Connection I/O (`LithStream`): plain socket, or through the TLS module |
+| `src/tls.c` | Connection I/O (`FlithStream`): plain socket, or through the TLS module |
 | `src/http_parser.c` | HTTP parsing, MIME types, dates, paths, Range |
 | `src/router.c` | Request routing |
 | `src/static.c` | Static files (304, Range, gzip, cache, directory listings) |
@@ -55,11 +55,11 @@ make integration
 | `src/security.c` | Basic authentication, rate limiting |
 | `src/proxy.c` | Reverse proxy, load balancing, health checks |
 | `src/websocket.c` | WebSocket and live reload |
-| `src/metrics.c` | `/__lith/status` and `/__lith/metrics` statistics |
-| `src/config.c` | Reading and validating `lith.conf` |
+| `src/metrics.c` | `/__flith/status` and `/__flith/metrics` statistics |
+| `src/config.c` | Reading and validating `flith.conf` |
 | `src/platform.c` | Everything that depends on the operating system |
 | `src/logger.c`, `src/strbuf.c`, `src/daemon.c` | Logs, growable strings, daemon mode |
-| `tls/` | Optional HTTPS module in Rust (rustls), C API in `tls/lith_tls.h` |
+| `tls/` | Optional HTTPS module in Rust (rustls), C API in `tls/flith_tls.h` |
 
 Each `src/x.c` file has its header in `include/`. A new file placed in `src/`
 is compiled automatically by the `Makefile`.
@@ -69,13 +69,13 @@ is compiled automatically by the `Makefile`.
 ## Technical rules
 
 ### Portability
-LITH must compile **without warnings** (`-Wall -Wextra`) and behave the same
+FLith must compile **without warnings** (`-Wall -Wextra`) and behave the same
 way on Linux, macOS and Windows. System-specific code goes into
 `src/platform.c`, guarded by `#ifdef _WIN32`. Elsewhere, use the abstractions
-(`socket_t`, `lith_stat`, `lith_fopen`, `lith_send_all`...).
+(`socket_t`, `flith_stat`, `flith_fopen`, `flith_send_all`...).
 
 ### Zero dependencies
-No external library is added to the LITH core. A feature that would require
+No external library is added to the FLith core. A feature that would require
 one must be **optional** and enabled at build time (like HTTPS with `make TLS=1`).
 
 ### Memory safety
@@ -106,7 +106,7 @@ Open a GitHub *Issue* with:
 - operating system and compiler;
 - steps to reproduce;
 - expected behavior and observed behavior;
-- LITH logs (run with `LOG_LEVEL=debug` if possible) and the output of `lith check`.
+- FLith logs (run with `LOG_LEVEL=debug` if possible) and the output of `flith check`.
 
 For a security vulnerability, contact FomaDev privately before any public disclosure.
 

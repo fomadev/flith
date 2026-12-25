@@ -7,8 +7,8 @@
  * http.h — Analyse des requêtes HTTP/1.x et utilitaires du protocole.
  */
 
-#ifndef LITH_HTTP_H
-#define LITH_HTTP_H
+#ifndef FLITH_HTTP_H
+#define FLITH_HTTP_H
 
 #include <stddef.h>
 #include <stdbool.h>
@@ -82,4 +82,4 @@ time_t http_parse_date(const char *s);   /* -1 si invalide */
  */
 int http_parse_range(const char *value, int64_t size, int64_t *start, int64_t *end);
 
-#endif /* LITH_HTTP_H */
+#endif /* FLITH_HTTP_H */
