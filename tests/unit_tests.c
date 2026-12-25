@@ -9,6 +9,7 @@
  */
 
 #include "config.h"
+#include "handlers.h"
 #include "http.h"
 #include "flith_crypto.h"
 #include "logger.h"
@@ -20,6 +21,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef _WIN32
+    #include <sys/resource.h>
+    #include <fcntl.h>
+    #include <unistd.h>
+#endif
 
 static int g_run = 0, g_failed = 0;
 
@@ -118,6 +124,71 @@ static void test_paths(void) {
     CHECK(strcmp(out, "a%20b&c%C3%A9.txt") == 0);
     http_html_escape("<a href=\"x\">'&'</a>", out, sizeof(out));
     CHECK(strcmp(out, "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;") == 0);
+}
+
+static void test_control_chars(void) {
+    printf("- caractères de contrôle dans les en-têtes\n");
+    static const char *bad[] = {
+        "GET / HTTP/1.1\r\nHost: a\r\nX: b\nInjecte: 1\r\n\r\n",
+        "GET / HTTP/1.1\r\nHost: a\r\nX: b\rInjecte: 1\r\n\r\n",
+        "GET / HTTP/1.1\r\nHost: a\r\nX: b\n\nGET /admin/ HTTP/1.1\r\n\r\n",
+        "GET / HTTP/1.1\nHost: a\r\n\r\n",
+        "GET / HTTP/1.1\r\nHost: a\r\nX: b\x01\r\n\r\n",
+        "GET / HTTP/1.1\r\nHost: a\r\nX: b\x7f\r\n\r\n",
+        "GET / HTTP/1.1\r\nHost: a\r\nX: b\r\r\n\r\n",
+    };
+    char buf[512];
+    HttpRequest r;
+    for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++)
+        CHECK(parse(bad[i], &r, buf, sizeof(buf)) == 400);
+    CHECK(parse("GET / HTTP/1.1\r\nHost: a\r\nX:\tb\tc\xc3\xa9\r\n\r\n", &r, buf, sizeof(buf)) == 0);
+    CHECK(strcmp(http_header_get(&r, "X"), "b\tc\xc3\xa9") == 0);
+}
+
+static bool normalized(const char *in, const char *expected) {
+    char p[64];
+    snprintf(p, sizeof(p), "%s", in);
+    http_normalize_path(p);
+    if (strcmp(p, expected) == 0) return true;
+    printf("  %s -> %s (attendu %s)\n", in, p, expected);
+    return false;
+}
+
+static void test_normalize(void) {
+    printf("- normalisation des chemins et règles AUTH\n");
+    CHECK(normalized("/", "/"));
+    CHECK(normalized("//", "/"));
+    CHECK(normalized("/.", "/"));
+    CHECK(normalized("/a/b.txt", "/a/b.txt"));
+    CHECK(normalized("//a///b/", "/a/b/"));
+    CHECK(normalized("/./a/./b/.", "/a/b/"));
+    CHECK(normalized("/a/./", "/a/"));
+    CHECK(normalized("/a/.b", "/a/.b"));
+    CHECK(normalized("/a/..", "/a/.."));          /* ".." reste visible : refusé ensuite */
+    CHECK(normalized("/./../a", "/../a"));
+    CHECK(normalized("/...", "/..."));
+    CHECK(normalized("*", "*"));
+
+    char err[128];
+    config_set_defaults(&g_config);
+    CHECK(config_apply(&g_config, "AUTH", "/admin u:motdepasse", err, sizeof(err)));
+    CHECK(auth_find_rule("/admin") == 0);
+    CHECK(auth_find_rule("/ADMIN/x") == 0);
+    CHECK(auth_find_rule("/administrateur") == -1);
+    /* Deux règles qui ne diffèrent que par la casse gardent chacune leur mot de passe. */
+    CHECK(config_apply(&g_config, "AUTH", "/Admin v:autre", err, sizeof(err)));
+    CHECK(auth_find_rule("/admin/x") == 0);
+    CHECK(auth_find_rule("/Admin/x") == 1);
+    CHECK(auth_find_rule("/ADMIN/x") == 0);
+    static const char *variants[] = { "//admin/", "/./admin/", "/%2fadmin/", "/%2e/admin/x", "/admin/./x" };
+    for (size_t i = 0; i < sizeof(variants) / sizeof(variants[0]); i++) {
+        char raw[128], storage[256];
+        HttpRequest r;
+        snprintf(raw, sizeof(raw), "GET %s HTTP/1.1\r\nHost: a\r\n", variants[i]);
+        CHECK(parse(raw, &r, storage, sizeof(storage)) == 0);
+        CHECK(auth_find_rule(r.path) == 0);
+    }
+    config_set_defaults(&g_config);
 }
 
 static void test_headers_and_mime(void) {
@@ -393,6 +464,49 @@ static void test_forwarded_proto(void) {
     free(out);
 }
 
+/* Connexions sortantes, y compris quand le descripteur dépasse FD_SETSIZE (1024). */
+static void test_connect(void) {
+    printf("- connexion sortante\n");
+    CHECK(flith_net_init() == 0);
+    struct sockaddr_in a;
+    socklen_t al = sizeof(a);
+    memset(&a, 0, sizeof(a));
+    a.sin_family = AF_INET;
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    socket_t ls = socket(AF_INET, SOCK_STREAM, 0);
+    CHECK(bind(ls, (struct sockaddr *)&a, sizeof(a)) == 0 && listen(ls, 8) == 0);
+    CHECK(getsockname(ls, (struct sockaddr *)&a, &al) == 0);
+    char port[16];
+    snprintf(port, sizeof(port), "%d", ntohs(a.sin_port));
+
+    socket_t s = FLITH_INVALID_SOCKET;
+    CHECK(flith_connect_tcp("127.0.0.1", port, 2000, &s) == 0);
+    flith_socket_close(s);
+
+#ifndef _WIN32
+    struct rlimit rl;
+    if (getrlimit(RLIMIT_NOFILE, &rl) == 0 && rl.rlim_cur < 1200 &&
+        (rl.rlim_max == RLIM_INFINITY || rl.rlim_max >= 1200)) {
+        rl.rlim_cur = 1200;
+        setrlimit(RLIMIT_NOFILE, &rl);
+    }
+    static int fds[1100];
+    int n = 0;
+    while (n < 1100 && (fds[n] = open("/dev/null", O_RDONLY)) >= 0) n++;
+    if (n == 1100) {
+        CHECK(flith_connect_tcp("127.0.0.1", port, 2000, &s) == 0);
+        CHECK(s >= 1024);
+        flith_socket_close(s);
+    } else {
+        printf("  (ignoré : limite de descripteurs trop basse)\n");
+    }
+    while (n > 0) close(fds[--n]);
+#endif
+    flith_socket_close(ls);
+    CHECK(flith_connect_tcp("127.0.0.1", port, 500, &s) != 0);   /* plus personne n'écoute */
+    flith_net_cleanup();
+}
+
 static void test_strbuf(void) {
     printf("- tampon de texte\n");
     StrBuf sb;
@@ -402,12 +516,21 @@ static void test_strbuf(void) {
     char *s = sb_take(&sb, &len);
     CHECK(s && len == strlen(s) && strncmp(s, "0,1,2,", 6) == 0 && strstr(s, "999,"));
     free(s);
+
+    sb_init(&sb);
+    sb_puts(&sb, "abc");
+    volatile size_t huge = SIZE_MAX - 2;     /* volatile : le compilateur ne doit pas le vérifier */
+    sb_append(&sb, "x", huge);
+    CHECK(sb.failed);
+    CHECK(sb_take(&sb, &len) == NULL);
 }
 
 int main(void) {
     printf("Tests unitaires FLith %s\n", FLITH_VERSION);
     test_parser();
     test_paths();
+    test_control_chars();
+    test_normalize();
     test_headers_and_mime();
     test_range();
     test_crypto();
@@ -416,6 +539,7 @@ int main(void) {
     test_https_config();
     test_forwarded_proto();
     test_strbuf();
+    test_connect();
     printf("\n%d vérifications, %d échec(s)\n", g_run, g_failed);
     return g_failed ? 1 : 0;
 }

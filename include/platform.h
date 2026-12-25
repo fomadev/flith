@@ -77,6 +77,9 @@ bool  flith_ip_is_loopback(const char *ip);
 
 /* ---- Fichiers (chemins UTF-8, y compris sous Windows) ---- */
 int   flith_stat(const char *path, flith_stat_t *st);
+/* Écrit dans `out` le nom réel de root+path sur le disque, relatif à root. Sous Windows, un même
+ * fichier répond à plusieurs noms (casse, nom court "GIT~1") ; ailleurs, copie `path`. -1 si échec. */
+int   flith_real_subpath(const char *root, const char *path, char *out, size_t size);
 FILE *flith_fopen(const char *path, const char *mode);
 int   flith_fseek64(FILE *f, int64_t offset);
 bool  flith_mkdir(const char *path);

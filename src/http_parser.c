@@ -39,6 +39,14 @@ int http_parse_request(char *buf, size_t header_len, HttpRequest *req) {
     buf[header_len] = '\0';
     char *end = buf + header_len;
 
+    /* Seul CRLF termine une ligne. Un CR ou LF isolé serait lu comme une fin de ligne par
+     * certains backends : le client pourrait y cacher un en-tête ou une seconde requête. */
+    for (size_t i = 0; i < header_len; i++) {
+        unsigned char ch = (unsigned char)buf[i];
+        if (ch == '\r' && i + 1 < header_len && buf[i + 1] == '\n') { i++; continue; }
+        if ((ch < 0x20 && ch != '\t') || ch == 0x7f) return 400;
+    }
+
     /* ---- Ligne de requête : MÉTHODE SP CIBLE SP HTTP/1.x ---- */
     char *line_end = strstr(buf, "\r\n");
     if (!line_end) line_end = end;
@@ -91,6 +99,7 @@ int http_parse_request(char *buf, size_t header_len, HttpRequest *req) {
             req->query = path_start + plen + 1;
         }
         if (http_url_decode(req->raw_path, plen, req->path, sizeof(req->path)) < 0) return 400;
+        http_normalize_path(req->path);
     }
 
     /* ---- En-têtes ---- */
@@ -262,6 +271,34 @@ void http_html_escape(const char *src, char *dst, size_t dst_size) {
         }
     }
     dst[o] = '\0';
+}
+
+void http_normalize_path(char *path) {
+    if (path[0] != '/') return;
+    const char *in = path;
+    char *out = path;
+    while (*in) {
+        while (*in == '/') in++;
+        const char *seg = in;
+        while (*in && *in != '/') in++;
+        size_t n = (size_t)(in - seg);
+        if (n == 1 && seg[0] == '.') n = 0;
+        if (n == 0) continue;
+        *out++ = '/';
+        memmove(out, seg, n);
+        out += n;
+        if (*in == '/') {
+            /* Le '/' final est conservé : /docs et /docs/ sont deux ressources distinctes. */
+            const char *rest = in;
+            while (*rest == '/' || (*rest == '.' && (rest[1] == '/' || rest[1] == '\0'))) rest++;
+            if (!*rest) {
+                *out++ = '/';
+                break;
+            }
+        }
+    }
+    if (out == path) *out++ = '/';
+    *out = '\0';
 }
 
 bool http_path_is_safe(const char *path) {

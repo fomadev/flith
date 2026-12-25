@@ -19,6 +19,7 @@
 #include "logger.h"
 #include "metrics.h"
 #include "proxy.h"
+#include "strbuf.h"
 #include "websocket.h"
 
 #include <stdio.h>
@@ -78,11 +79,16 @@ static void handle_internal(FlithConn *c, HttpRequest *req) {
             return;
         }
         const char *ct = http_header_get(req, "Content-Type");
-        char body[512];
-        int n = snprintf(body, sizeof(body),
-                         "{\"status\":\"success\",\"method\":\"POST\",\"content_type\":\"%s\",\"bytes_received\":%zu}\n",
-                         (ct && !strpbrk(ct, "\"\\")) ? ct : "", req->body_len);
-        resp_send(c, 200, "application/json", body, (size_t)n, &h);
+        /* La longueur de Content-Type est choisie par le client : jamais de tampon fixe ici. */
+        StrBuf sb;
+        sb_init(&sb);
+        sb_printf(&sb, "{\"status\":\"success\",\"method\":\"POST\",\"content_type\":\"%s\",\"bytes_received\":%zu}\n",
+                  (ct && !strpbrk(ct, "\"\\\t")) ? ct : "", req->body_len);
+        size_t len = 0;
+        char *body = sb_take(&sb, &len);
+        if (!body) { resp_error(c, 500, NULL); return; }
+        resp_send(c, 200, "application/json", body, len, &h);
+        free(body);
         return;
     }
     resp_error(c, 404, NULL);
@@ -173,11 +179,7 @@ void router_handle(FlithConn *c, HttpRequest *req) {
         return;
     }
 
-    int rule = auth_find_rule(req->path);
-    if (rule >= 0 && !auth_check_basic(req, g_config.auth[rule].credentials)) {
-        auth_send_challenge(c);
-        return;
-    }
+    if (!auth_allow(c, req, req->path)) return;
 
     int route = proxy_match(req->path);
     if (route >= 0) {

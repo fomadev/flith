@@ -141,6 +141,35 @@ static void set_nonblocking(socket_t s, bool on) {
 #endif
 }
 
+/* Attend la fin d'un connect() non bloquant. */
+static bool wait_connected(socket_t s, int timeout_ms) {
+#ifdef _WIN32
+    /* Sous Windows, fd_set est une liste : la valeur de la socket n'a pas de limite. */
+    fd_set wfds, efds;
+    FD_ZERO(&wfds);
+    FD_ZERO(&efds);
+    FD_SET(s, &wfds);
+    FD_SET(s, &efds);
+    struct timeval tv;
+    tv.tv_sec = timeout_ms / 1000;
+    tv.tv_usec = (timeout_ms % 1000) * 1000;
+    if (select(0, NULL, &wfds, &efds, &tv) <= 0 || !FD_ISSET(s, &wfds)) return false;
+#else
+    /* poll() et non select() : FD_SET écrit hors de fd_set dès que le descripteur atteint 1024. */
+    uint64_t deadline = flith_now_ms() + (uint64_t)timeout_ms;
+    for (;;) {
+        uint64_t now = flith_now_ms();
+        struct pollfd pfd = { .fd = s, .events = POLLOUT, .revents = 0 };
+        int r = poll(&pfd, 1, now < deadline ? (int)(deadline - now) : 0);
+        if (r > 0) break;
+        if (r == 0 || errno != EINTR) return false;
+    }
+#endif
+    int err = 0;
+    socklen_t elen = sizeof(err);
+    return getsockopt(s, SOL_SOCKET, SO_ERROR, (char *)&err, &elen) == 0 && err == 0;
+}
+
 /* Connexion TCP sortante avec délai maximum (utilisée par le proxy et les health checks). */
 int flith_connect_tcp(const char *host, const char *port, int timeout_ms, socket_t *out) {
     struct addrinfo hints, *res = NULL, *ai;
@@ -162,32 +191,11 @@ int flith_connect_tcp(const char *host, const char *port, int timeout_ms, socket
 #else
         in_progress = (r != 0 && errno == EINPROGRESS);
 #endif
-        if (r == 0) {
+        if (r == 0 || (in_progress && wait_connected(s, timeout_ms))) {
             set_nonblocking(s, false);
             *out = s;
             rc = 0;
             break;
-        }
-        if (in_progress) {
-            fd_set wfds, efds;
-            FD_ZERO(&wfds);
-            FD_ZERO(&efds);
-            FD_SET(s, &wfds);
-            FD_SET(s, &efds);
-            struct timeval tv;
-            tv.tv_sec = timeout_ms / 1000;
-            tv.tv_usec = (timeout_ms % 1000) * 1000;
-            if (select((int)s + 1, NULL, &wfds, &efds, &tv) > 0 && FD_ISSET(s, &wfds)) {
-                int err = 0;
-                socklen_t elen = sizeof(err);
-                getsockopt(s, SOL_SOCKET, SO_ERROR, (char *)&err, &elen);
-                if (err == 0) {
-                    set_nonblocking(s, false);
-                    *out = s;
-                    rc = 0;
-                    break;
-                }
-            }
         }
         flith_socket_close(s);
     }
@@ -248,6 +256,52 @@ int flith_stat(const char *path, flith_stat_t *st) {
     st->is_file = S_ISREG(s.st_mode);
 #endif
     return 0;
+}
+
+int flith_real_subpath(const char *root, const char *path, char *out, size_t size) {
+#ifdef _WIN32
+    char full[FLITH_PATH_MAX * 2];
+    size_t base = strlen(root), len = base, o = 0;
+    if (base + 1 >= sizeof(full) || size < 2) return -1;
+    memcpy(full, root, base + 1);
+    const char *p = path;
+    for (;;) {
+        while (*p == '/') p++;
+        if (!*p) break;
+        size_t n = strcspn(p, "/");
+        if (memchr(p, '*', n) || memchr(p, '?', n)) return -1;   /* jokers de FindFirstFile */
+        if (len + n + 2 > sizeof(full)) return -1;
+        full[len] = '/';
+        memcpy(full + len + 1, p, n);
+        full[len + 1 + n] = '\0';
+        p += n;
+
+        WIN32_FIND_DATAW fd;
+        wchar_t *w = utf8_to_wide(full);
+        HANDLE h = w ? FindFirstFileW(w, &fd) : INVALID_HANDLE_VALUE;
+        free(w);
+        if (h == INVALID_HANDLE_VALUE) return -1;
+        FindClose(h);
+        char name[MAX_PATH * 4];
+        if (WideCharToMultiByte(CP_UTF8, 0, fd.cFileName, -1, name, sizeof(name), NULL, NULL) <= 0) return -1;
+        n = strlen(name);
+        if (len + n + 2 > sizeof(full) || o + n + 2 > size) return -1;
+        memcpy(full + len + 1, name, n + 1);
+        len += n + 1;
+        out[o++] = '/';
+        memcpy(out + o, name, n);
+        o += n;
+    }
+    if (o == 0) out[o++] = '/';
+    out[o] = '\0';
+    return 0;
+#else
+    (void)root;
+    size_t n = strlen(path);
+    if (n >= size) return -1;
+    memcpy(out, path, n + 1);
+    return 0;
+#endif
 }
 
 FILE *flith_fopen(const char *path, const char *mode) {

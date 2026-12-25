@@ -30,6 +30,9 @@
 
 #define POLL_SLICE_MS     500
 #define WORKER_STACK_SIZE (512 * 1024)
+#define BODY_MIN_RATE     1024    /* octets/s : débit minimal d'un envoi après REQUEST_TIMEOUT */
+#define STOP_GRACE_MS     1000    /* à l'arrêt : temps laissé pour finir d'envoyer les en-têtes */
+#define STOP_BODY_MS      5000    /* à l'arrêt : temps laissé pour finir d'envoyer le corps */
 
 typedef struct Job {
     socket_t    sock;
@@ -91,6 +94,17 @@ static long find_header_end(const char *buf, size_t len, size_t from) {
     return -1;
 }
 
+/*
+ * Le corps arrive-t-il trop lentement ? Une limite d'inactivité ne suffit pas : un octet
+ * de temps en temps la repousserait sans fin. On exige donc aussi un débit moyen minimal,
+ * qui laisse passer les gros envois sur une connexion lente.
+ */
+static bool body_too_slow(uint64_t now, uint64_t start, uint64_t last_activity, size_t received) {
+    uint64_t limit = (uint64_t)g_config.request_timeout * 1000;
+    return now - last_activity >= limit ||
+           now - start >= limit + (uint64_t)received * 1000 / BODY_MIN_RATE;
+}
+
 static void handle_connection(socket_t sock, const char *ip, bool tls) {
     metrics_conn_open();
     flith_socket_set_recv_timeout(sock, POLL_SLICE_MS);
@@ -142,6 +156,21 @@ static void handle_connection(socket_t sock, const char *ip, bool tls) {
             }
             scan_from = have > 3 ? have - 3 : 0;
 
+            /* Contrôlé à chaque tour, même quand des octets arrivent : sinon un client qui
+             * envoie un octet de temps en temps garderait ce thread indéfiniment. */
+            uint64_t now = flith_now_ms();
+            uint64_t limit = have ? (uint64_t)g_config.request_timeout * 1000 : (uint64_t)idle_limit;
+            if (server_stopping() && limit > STOP_GRACE_MS) limit = STOP_GRACE_MS;
+            if (now - (have ? first_byte : wait_start) >= limit) {
+                if (have == 0) goto done;
+                c.req = NULL;
+                c.headers_sent = false;
+                resp_error(&c, 408, NULL);
+                log_access(&c, NULL, now);
+                linger = true;
+                goto done;
+            }
+
             long n = flith_stream_recv(&c.io, buf + have, HTTP_MAX_HEADER_BYTES - have);
             if (n > 0) {
                 if (have == 0) first_byte = flith_now_ms();
@@ -149,17 +178,7 @@ static void handle_connection(socket_t sock, const char *ip, bool tls) {
                 continue;
             }
             if (n < 0 && flith_last_error_is_timeout()) {
-                uint64_t now = flith_now_ms();
-                if (have == 0) {
-                    if (server_stopping() || now - wait_start >= (uint64_t)idle_limit) goto done;
-                } else if (now - first_byte >= (uint64_t)g_config.request_timeout * 1000) {
-                    c.req = NULL;
-                    c.headers_sent = false;
-                    resp_error(&c, 408, NULL);
-                    log_access(&c, NULL, now);
-                    linger = true;
-                    goto done;
-                }
+                if (have == 0 && server_stopping()) goto done;
                 continue;
             }
             goto done;   /* connexion fermée par le client ou erreur réseau */
@@ -219,20 +238,25 @@ static void handle_connection(socket_t sock, const char *ip, bool tls) {
                 if (expect && strcasecmp(expect, "100-continue") == 0)
                     flith_stream_send_all(&c.io, "HTTP/1.1 100 Continue\r\n\r\n", 25);
                 size_t got = take;
-                uint64_t last_activity = flith_now_ms();
+                uint64_t body_start = flith_now_ms();
+                uint64_t last_activity = body_start;
+                uint64_t stop_seen = 0;
                 while (got < cl) {
                     long n = flith_stream_recv(&c.io, req.body + got, cl - got);
+                    bool timed_out = n < 0 && flith_last_error_is_timeout();
+                    uint64_t now = flith_now_ms();
                     if (n > 0) {
                         got += (size_t)n;
-                        last_activity = flith_now_ms();
-                        continue;
+                        last_activity = now;
+                        if (got == cl) break;
                     }
-                    if (n < 0 && flith_last_error_is_timeout() && !server_stopping() &&
-                        flith_now_ms() - last_activity < (uint64_t)g_config.request_timeout * 1000)
-                        continue;
-                    if (n < 0 && flith_last_error_is_timeout()) {
+                    if (n > 0 || timed_out) {
+                        if (server_stopping() && !stop_seen) stop_seen = now;
+                        bool stop_now = stop_seen && (timed_out || now - stop_seen >= STOP_BODY_MS);
+                        if (!stop_now && !body_too_slow(now, body_start, last_activity, got)) continue;
                         resp_error(&c, 408, NULL);
                         log_access(&c, &req, t0);
+                        linger = true;
                     }
                     free(req.body);
                     goto done;

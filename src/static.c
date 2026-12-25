@@ -423,13 +423,25 @@ void static_serve(FlithConn *c, HttpRequest *req) {
     flith_stat_t st;
     if (flith_stat(fs, &st) != 0) { not_found(c, req); return; }
 
+    /* Les règles d'accès s'appliquent au nom réel du fichier, pas seulement à celui de l'URL. */
+    char real[FLITH_PATH_MAX + HTTP_MAX_PATH + 8];
+    if (flith_real_subpath(g_config.public_dir, req->path, real, sizeof(real)) != 0 ||
+        (g_config.hide_dotfiles && http_path_has_hidden_segment(real))) {
+        resp_error(c, 404, NULL);
+        return;
+    }
+    if (!auth_allow(c, req, real)) return;
+
     if (st.is_dir) {
         if (!trailing_slash) {
             /* /docs -> /docs/ pour que les liens relatifs de la page fonctionnent */
             RespHeaders h;
             resp_init(&h);
-            if (req->query[0]) resp_add(&h, "Location", "%s/?%s", req->raw_path, req->query);
-            else resp_add(&h, "Location", "%s/", req->raw_path);
+            /* Un seul '/' en tête : "Location: //docs/" désignerait le site "docs". */
+            const char *loc = req->raw_path;
+            while (loc[0] == '/' && loc[1] == '/') loc++;
+            if (req->query[0]) resp_add(&h, "Location", "%s/?%s", loc, req->query);
+            else resp_add(&h, "Location", "%s/", loc);
             resp_send(c, 301, "text/plain; charset=utf-8", "Moved Permanently\n", 18, &h);
             return;
         }

@@ -22,6 +22,7 @@ fi
 PORT=${FLITH_TEST_PORT:-18090}
 BACKEND_PORT=$((PORT + 1))
 DEAD_PORT=$((PORT + 2))
+NUL_PORT=$((PORT + 6))
 BASE="http://127.0.0.1:$PORT"
 WORK="$(mktemp -d 2>/dev/null || mktemp -d -t flith)"
 PASS=0
@@ -32,12 +33,23 @@ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) UNIX=0 ;; esac
 cleanup() {
     [ -n "${SERVER_PID:-}" ] && kill "$SERVER_PID" 2>/dev/null
     [ -n "${BACKEND_PID:-}" ] && kill "$BACKEND_PID" 2>/dev/null
+    [ -n "${NUL_PID:-}" ] && kill "$NUL_PID" 2>/dev/null
     [ -n "${TLS_PID:-}" ] && kill "$TLS_PID" 2>/dev/null
     [ -n "${LIM_PID:-}" ] && kill "$LIM_PID" 2>/dev/null
     if [ $UNIX -eq 0 ]; then taskkill //F //IM "$(basename "$FLITH")" >/dev/null 2>&1 || true; fi
     rm -rf "$WORK"
 }
 trap cleanup EXIT
+
+# Python est facultatif : il joue les clients et backends hostiles (tests/hostile.py).
+PYTHON=""
+for P in python3 python; do
+    "$P" -c 'import ssl, sys; sys.exit(sys.version_info < (3, 7))' >/dev/null 2>&1 && { PYTHON=$P; break; }
+done
+# En CI, un test ignoré est un échec : personne ne verrait qu'il ne tourne plus.
+skip() {
+    if [ -n "${CI:-}" ]; then ko "$1" "$2"; else printf "  --   %s (ignoré : %s)\n" "$1" "$2"; fi
+}
 
 ok()   { PASS=$((PASS + 1)); printf "  \033[32mOK\033[0m   %s\n" "$1"; }
 ko()   { FAIL=$((FAIL + 1)); printf "  \033[31mÉCHEC\033[0m %s (%s)\n" "$1" "$2"; }
@@ -62,6 +74,19 @@ raw() {
     printf "$1" >&3
     timeout "${2:-3}" cat <&3
     exec 3<&-
+}
+
+# Envoie un début de requête puis un morceau toutes les 0,4 s ; affiche la réponse et la durée.
+dribble() { # dribble "début" "morceau"
+    local t0 w
+    t0=$(date +%s)
+    exec 3<>"/dev/tcp/127.0.0.1/$PORT" || return 1
+    printf "$1" >&3
+    (for _ in $(seq 1 25); do printf "$2" >&3 || break; sleep 0.4; done) 2>/dev/null & w=$!
+    timeout 9 cat <&3 2>/dev/null | head -1 | tr -d '\r'
+    kill $w 2>/dev/null; wait $w 2>/dev/null
+    exec 3<&-
+    [ $(($(date +%s) - t0)) -le 6 ] && echo "coupé" || echo "toujours ouvert"
 }
 
 # ------------------------------------------------------------------------------
@@ -89,6 +114,7 @@ SPA_FALLBACK=1
 CORS_ORIGIN=*
 AUTH=/admin admin:s3cret
 PROXY=/api http://127.0.0.1:$DEAD_PORT, http://127.0.0.1:$BACKEND_PORT
+PROXY=/nul http://127.0.0.1:$NUL_PORT
 HEALTH_CHECK_INTERVAL=1
 LIVE_RELOAD=1
 ACCESS_LOG=1
@@ -129,11 +155,25 @@ expect "en-tête nosniff" "1" "$(curl -s -D - -o /dev/null "$BASE/" | grep -ci '
 expect "AUTH sans identifiants" "401" "$(code "$BASE/admin/")"
 expect "AUTH mauvais mot de passe" "401" "$(code -u admin:faux "$BASE/admin/")"
 expect "AUTH correct" "200" "$(code -u admin:s3cret "$BASE/admin/")"
+for V in //admin/ /./admin/ /%2fadmin/ /%2e/admin/ /ADMIN/; do
+    BODY=$(curl -s --path-as-is "$BASE$V")
+    case "$BODY" in *"Zone admin"*) ko "AUTH : variante $V" "contenu protégé servi" ;; *) ok "AUTH : variante $V refusée" ;; esac
+done
+expect "AUTH : //admin/ avec mot de passe" "200" "$(code --path-as-is -u admin:s3cret "$BASE//admin/")"
+expect "redirection //docs reste sur le site" "Location: /docs/" "$(curl -s -D - -o /dev/null --path-as-is "$BASE//docs" | grep -i '^location' | tr -d '\r')"
+if [ $UNIX -eq 0 ]; then
+    expect "Windows : nom court GIT~1 masqué" "0" "$(curl -s "$BASE/GIT~1/config" | grep -c '\[core\]')"
+    expect "Windows : casse /ADMIN/ -> 401" "401" "$(code "$BASE/ADMIN/")"
+fi
 expect "/administrateur non protégé" "404" "$(code "$BASE/administrateur.png")"
 expect "méthode POST sur fichier" "405" "$(code -X POST -d x=1 "$BASE/index.html")"
 expect "méthode inconnue" "501" "$(code -X BREW "$BASE/")"
 
 echo "== Protocole HTTP"
+LONG_CT="text/$(head -c 6000 /dev/zero | tr '\0' 'a')"
+curl -s -X POST -H "Content-Type: $LONG_CT" --data-binary 'x' "$BASE/__flith/echo" -o "$WORK/echo.json"
+printf '{"status":"success","method":"POST","content_type":"%s","bytes_received":1}\n' "$LONG_CT" > "$WORK/echo.attendu"
+same_file "$WORK/echo.json" "$WORK/echo.attendu" && ok "echo : Content-Type de 6 Ko renvoyé exactement" || ko "echo : Content-Type de 6 Ko" "réponse différente"
 ETAG=$(curl -s -D - -o /dev/null "$BASE/long.txt" | grep -i '^etag:' | cut -d' ' -f2 | tr -d '\r')
 expect "If-None-Match -> 304" "304" "$(code -H "If-None-Match: $ETAG" "$BASE/long.txt")"
 expect "Range 0-99 -> 206" "206 100" "$(curl -s -o /dev/null -w '%{http_code} %{size_download}' -H 'Range: bytes=0-99' "$BASE/data.bin")"
@@ -154,6 +194,7 @@ expect "corps trop gros -> 413" "413" "$(code --data-binary @"$WORK/big.bin" "$B
 BIGH=$(head -c 20000 /dev/zero | tr '\0' 'a')
 expect "en-têtes trop gros -> 431" "431" "$(code -H "X-Big: $BIGH" "$BASE/")"
 expect "HTTP/1.1 sans Host -> 400" "HTTP/1.1 400 Bad Request" "$(raw 'GET / HTTP/1.1\r\n\r\n' | head -1 | tr -d '\r')"
+expect "LF isolé dans un en-tête -> 400" "HTTP/1.1 400 Bad Request" "$(raw 'GET /api/hello.json HTTP/1.1\r\nHost: x\r\nX: a\nInjecte: 1\r\n\r\n' | head -1 | tr -d '\r')"
 expect "HTTP/2.0 -> 505" "HTTP/1.1 505 HTTP Version Not Supported" "$(raw 'GET / HTTP/2.0\r\nHost: x\r\n\r\n' | head -1 | tr -d '\r')"
 expect "pipelining (2 requêtes)" "2" "$(raw 'GET /__flith/health HTTP/1.1\r\nHost: x\r\n\r\nGET /__flith/health HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n' | grep -c 'HTTP/1.1 200')"
 REUSE=$(curl -sv "$BASE/" "$BASE/" -o /dev/null -o /dev/null 2>&1 | grep -ci 're-using\|reusing')
@@ -163,11 +204,25 @@ LINE=$(raw 'GET / HTTP/1.1\r\nHost: x\r\n' 8 | head -1 | tr -d '\r')
 DUR=$(( $(date +%s) - START ))
 expect "requête incomplète -> 408" "HTTP/1.1 408 Request Timeout" "$LINE"
 [ "$DUR" -le 5 ] && ok "anti-slowloris : coupé en ${DUR}s" || ko "anti-slowloris" "${DUR}s"
+CUT=$(printf 'HTTP/1.1 408 Request Timeout\ncoupé')
+expect "en-têtes au compte-gouttes -> 408" "$CUT" "$(dribble 'GET / HTTP/1.1\r\nHost: x\r\nX: ' 'a')"
+expect "corps au compte-gouttes -> 408" "$CUT" "$(dribble 'POST /__flith/echo HTTP/1.1\r\nHost: x\r\nContent-Length: 1000\r\n\r\n' 'a')"
+expect "CRLF au compte-gouttes : coupé" "coupé" "$(dribble '' '\r\n')"
+SLOW=$( (for _ in $(seq 1 8); do head -c 4000 /dev/zero; sleep 0.4; done) | curl -s -o /dev/null -w '%{http_code}' -X POST \
+       -H 'Content-Type: application/octet-stream' -H 'Transfer-Encoding:' -H 'Content-Length: 32000' -T - "$BASE/__flith/echo")
+expect "envoi lent mais régulier (plus long que REQUEST_TIMEOUT) accepté" "200" "$SLOW"
 
 echo "== Proxy inverse"
 expect "proxy vers backend" '{"backend":"ok"}' "$(curl -s "$BASE/api/hello.json")"
 ALL=$(for _ in 1 2 3 4; do printf '%s ' "$(code "$BASE/api/hello.json")"; done)
 expect "bascule si un backend est mort" "200 200 200 200 " "$ALL"
+if [ -n "$PYTHON" ]; then
+    "$PYTHON" "$ROOT/tests/hostile.py" nul-backend "$NUL_PORT" & NUL_PID=$!
+    for _ in $(seq 1 30); do (exec 3<>"/dev/tcp/127.0.0.1/$NUL_PORT") 2>/dev/null && break; sleep 0.1; done
+    sleep 1.2     # le contrôle de santé doit revoir ce backend
+    expect "octet nul dans la réponse du backend -> 502" "502" "$(code -m 5 "$BASE/nul/x")"
+    kill "$NUL_PID" 2>/dev/null; wait "$NUL_PID" 2>/dev/null; NUL_PID=""
+else skip "octet nul dans la réponse du backend" "Python 3 absent"; fi
 expect "404 transmis par le backend" "404" "$(code "$BASE/api/absent")"
 
 echo "== Live reload & WebSocket"
@@ -316,6 +371,9 @@ EOF
         (exec 3<>"/dev/tcp/127.0.0.1/$TLS_PORT" && printf '\026\003\001' >&3 && timeout 8 cat <&3 >/dev/null; exec 3<&-) 2>/dev/null
         DUR=$(( $(date +%s) - START ))
         [ "$DUR" -le 5 ] && ok "HTTPS anti-slowloris : poignée de main coupée en ${DUR}s" || ko "HTTPS anti-slowloris" "${DUR}s"
+        if [ -n "$PYTHON" ]; then
+            expect "HTTPS : données après close_notify, connexion fermée" "fermé" "$("$PYTHON" "$ROOT/tests/hostile.py" tls-close "$TLS_PORT")"
+        else skip "HTTPS : données après close_notify" "Python 3 absent"; fi
         expect "serveur HTTPS toujours en vie" "200" "$(code $CA "$TLS_BASE/__flith/health")"
     fi
     kill "$TLS_PID" 2>/dev/null; wait "$TLS_PID" 2>/dev/null; TLS_PID=""

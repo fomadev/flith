@@ -7,6 +7,25 @@ The project follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PAT
 
 ## [2.0.0]
 
+### Security
+- `/__flith/echo` no longer sends bytes from the server's memory when the
+  `Content-Type` header is very long.
+- `AUTH` can no longer be bypassed by writing the path differently
+  (`//admin/`, `/./admin/`, `/%2fadmin/`, or `/ADMIN/` and short names such as
+  `GIT~1` on Windows). Paths are normalized before `AUTH` and `PROXY` are
+  applied, and `AUTH` prefixes now ignore case.
+- Requests with a bare CR or LF, or another control character, in their headers
+  are rejected (400). They allowed request smuggling through the proxy.
+- `REQUEST_TIMEOUT` now applies to clients that send one byte at a time, in the
+  headers or in the body. Such clients could hold every thread. A slow upload is
+  still accepted as long as it averages 1 KB/s.
+- Fixed a stack overflow in the proxy on Linux and macOS when more than 1,024
+  file descriptors are open.
+- HTTPS: data sent after the TLS closing message no longer keeps a thread
+  looping at 100% CPU.
+- A backend response with a NUL byte in its headers now gives a 502 instead of
+  an endless loop.
+
 ### Breaking changes
 - **LITH is now FLith.** The F stands for Fordima / FomaDev. There are no
   aliases for the old names:

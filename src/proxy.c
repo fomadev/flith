@@ -176,6 +176,8 @@ static int relay_response(FlithConn *c, socket_t bs, bool *timed_out) {
         head_end = find_head_end(buf, have);
     }
     if (head_end < 0 || strncmp(buf, "HTTP/1.", 7) != 0 || have < 12) { free(buf); return -1; }
+    /* La suite cherche les fins de ligne avec strstr, qui s'arrêterait sur un octet nul. */
+    if (memchr(buf, '\0', (size_t)head_end)) { free(buf); return -1; }
 
     int status = atoi(buf + 9);
     if (status < 100 || status > 599) { free(buf); return -1; }
