@@ -18,4 +18,4 @@
 - [x] Push the `v2.0.0` tag, which publishes the executables and `fomadev0/flith` on Docker Hub
 - [x] Push `branding/` to `main`, so the GitHub and Dev.to images load
 - [x] Measure the v2.0.0 executable and image sizes again
-- [ ] Fill in the bracketed fields in the press releases
+- [x] Fill in the bracketed fields in the press releases

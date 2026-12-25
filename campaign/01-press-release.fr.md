@@ -36,6 +36,6 @@ FLith v2.0.0 est disponible sur [GitHub Releases](https://github.com/fomadev/fli
 
 Le code source est public, sous licence Fordima Public License. L'utilisation des exécutables compilés est gratuite, y compris en entreprise. La redistribution commerciale et certains autres usages nécessitent une autorisation ; le fichier LICENSE en donne les termes exacts.
 
-**À propos de FomaDev.** FomaDev développe FLith et fait partie de Fordima. [À confirmer ou compléter.]
+**À propos de FomaDev.** FomaDev développe FLith et fait partie de Fordima. FomaDev est un éditeur et laboratoire logiciel indépendant basé à Kinshasa, dédié à la création d'outils d'infrastructure, de bases de données et de développement légers et performants.
 
 **Contact :** [github.com/fomadev/flith/issues](https://github.com/fomadev/flith/issues)

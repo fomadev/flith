@@ -25,6 +25,19 @@ The rename affects commands, files and URLs:
 
 **To upgrade:** rename your configuration file, then update your service scripts, health probes, Prometheus targets, dashboards and alerts. The configuration keys are unchanged.
 
+## Security
+
+These defects affect 1.0.0. **Upgrading is recommended**, especially if your server is reachable from the Internet or uses `AUTH` or `PROXY`.
+
+- **`AUTH` bypass:** a protected path could be reached by writing it differently (`//admin/`, `/./admin/`, `/%2fadmin/`, or `/ADMIN/` on Windows).
+- **Memory disclosure:** the internal `echo` route (`/__lith/echo` in 1.0.0) could return bytes from the server memory when the `Content-Type` header was very long.
+- **Request smuggling:** headers containing a bare CR, LF or another control character are now rejected with a 400.
+- **Slowloris:** `REQUEST_TIMEOUT` now also applies to clients that send one byte at a time, in the headers or in the body.
+- **Stack overflow in the proxy** (`select()`) on Linux and macOS when more than 1,024 file descriptors were open.
+- **HTTPS builds:** data sent after the TLS closing message could keep a thread looping at 100% CPU.
+
+The [changelog](https://github.com/fomadev/flith/blob/v2.0.0/CHANGELOG.md) has the full list.
+
 ## Added
 
 - **Native HTTPS** with `make TLS=1`, through a Rust module based on rustls. Supports TLS 1.2 and 1.3, ALPN `http/1.1` and session resumption.
