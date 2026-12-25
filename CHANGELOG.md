@@ -26,6 +26,14 @@ The project follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PAT
 - A backend response with a NUL byte in its headers now gives a 502 instead of
   an endless loop.
 
+### Fixed
+- Proxy: requests with `Upgrade: h2c` (`curl --http2`) are answered over
+  HTTP/1.1 instead of being refused with a 501. Only WebSocket is refused.
+- Proxy: interim responses (`100`, `103 Early Hints`) are no longer taken for
+  the final response.
+- Proxy: a request from an HTTP/1.0 client is sent to the backend as HTTP/1.0,
+  so the client no longer receives a chunked body it cannot read.
+
 ### Breaking changes
 - **LITH is now FLith.** The F stands for Fordima / FomaDev. There are no
   aliases for the old names:

@@ -235,7 +235,7 @@ static void handle_connection(socket_t sock, const char *ip, bool tls) {
 
             if (take < cl) {
                 const char *expect = http_header_get(&req, "Expect");
-                if (expect && strcasecmp(expect, "100-continue") == 0)
+                if (expect && req.version_minor == 1 && strcasecmp(expect, "100-continue") == 0)
                     flith_stream_send_all(&c.io, "HTTP/1.1 100 Continue\r\n\r\n", 25);
                 size_t got = take;
                 uint64_t body_start = flith_now_ms();

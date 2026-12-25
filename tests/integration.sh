@@ -114,7 +114,7 @@ SPA_FALLBACK=1
 CORS_ORIGIN=*
 AUTH=/admin admin:s3cret
 PROXY=/api http://127.0.0.1:$DEAD_PORT, http://127.0.0.1:$BACKEND_PORT
-PROXY=/nul http://127.0.0.1:$NUL_PORT
+PROXY=/py http://127.0.0.1:$NUL_PORT
 HEALTH_CHECK_INTERVAL=1
 LIVE_RELOAD=1
 ACCESS_LOG=1
@@ -214,15 +214,25 @@ expect "envoi lent mais régulier (plus long que REQUEST_TIMEOUT) accepté" "200
 
 echo "== Proxy inverse"
 expect "proxy vers backend" '{"backend":"ok"}' "$(curl -s "$BASE/api/hello.json")"
+expect "Upgrade: h2c ignoré (curl --http2)" '{"backend":"ok"}' \
+    "$(curl -s -H 'Connection: Upgrade, HTTP2-Settings' -H 'Upgrade: h2c' -H 'HTTP2-Settings: AAMAAABkAAQAoAAAAAIAAAAA' "$BASE/api/hello.json")"
+expect "WebSocket vers un backend refusé" "501" "$(code -H 'Connection: Upgrade' -H 'Upgrade: websocket' "$BASE/api/hello.json")"
 ALL=$(for _ in 1 2 3 4; do printf '%s ' "$(code "$BASE/api/hello.json")"; done)
 expect "bascule si un backend est mort" "200 200 200 200 " "$ALL"
 if [ -n "$PYTHON" ]; then
-    "$PYTHON" "$ROOT/tests/hostile.py" nul-backend "$NUL_PORT" & NUL_PID=$!
+    "$PYTHON" "$ROOT/tests/hostile.py" backend "$NUL_PORT" & NUL_PID=$!
     for _ in $(seq 1 30); do (exec 3<>"/dev/tcp/127.0.0.1/$NUL_PORT") 2>/dev/null && break; sleep 0.1; done
     sleep 1.2     # le contrôle de santé doit revoir ce backend
-    expect "octet nul dans la réponse du backend -> 502" "502" "$(code -m 5 "$BASE/nul/x")"
+    expect "octet nul dans la réponse du backend -> 502" "502" "$(code -m 5 "$BASE/py/nul")"
+    expect "réponses 1xx du backend : la réponse finale est transmise" "200 final" "$(curl -s -m 5 -w '%{http_code} ' -o prov.txt "$BASE/py/provisoire")$(cat prov.txt)"
+    expect "103 Early Hints transmis au client" "1" "$(curl -s -i -m 5 "$BASE/py/provisoire" | grep -c '^HTTP/1.1 103')"
+    expect "103 non transmis à un client HTTP/1.0" "0" "$(curl -s -i -m 5 --http1.0 "$BASE/py/provisoire" | grep -c '^HTTP/1.1 103')"
+    expect "réponses 1xx sans fin -> 502" "502" "$(code -m 5 "$BASE/py/sans-fin")"
+    expect "101 non demandé -> 502" "502" "$(code -m 5 "$BASE/py/101")"
+    expect "réponse en morceaux pour HTTP/1.1" "salut" "$(curl -s -m 5 "$BASE/py/chunked")"
+    expect "pas de morceaux pour un client HTTP/1.0" "salut" "$(curl -s -m 5 --http1.0 --raw "$BASE/py/chunked")"
     kill "$NUL_PID" 2>/dev/null; wait "$NUL_PID" 2>/dev/null; NUL_PID=""
-else skip "octet nul dans la réponse du backend" "Python 3 absent"; fi
+else skip "réponses hostiles ou particulières du backend" "Python 3 absent"; fi
 expect "404 transmis par le backend" "404" "$(code "$BASE/api/absent")"
 
 echo "== Live reload & WebSocket"

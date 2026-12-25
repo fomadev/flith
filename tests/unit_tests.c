@@ -461,6 +461,14 @@ static void test_forwarded_proto(void) {
     c.io.tls = (RtlsSession *)&c;   /* marqueur "connexion chiffrée" : jamais déréférencé ici */
     out = proxy_build_request(&c, &r, &bc, &len);
     CHECK(out && strstr(out, "X-Forwarded-Proto: https\r\n"));
+    CHECK(out && strncmp(out, "GET /api/x HTTP/1.1\r\n", 21) == 0);
+    free(out);
+
+    /* HTTP/1.0 et h2c : même version vers le backend, en-têtes d'upgrade retirés. */
+    CHECK(parse("GET /api/x HTTP/1.0\r\nUpgrade: h2c\r\nHTTP2-Settings: AAM\r\n\r\n", &r, buf, sizeof(buf)) == 0);
+    out = proxy_build_request(&c, &r, &bc, &len);
+    CHECK(out && strncmp(out, "GET /api/x HTTP/1.0\r\n", 21) == 0);
+    CHECK(out && !strstr(out, "Upgrade") && !strstr(out, "HTTP2-Settings") && strstr(out, "Host: 127.0.0.1:3000\r\n"));
     free(out);
 }
 
