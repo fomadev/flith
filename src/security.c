@@ -36,11 +36,17 @@ static bool path_under_prefix(const char *path, const char *prefix) {
 int auth_find_rule(const char *path) {
     int best = -1;
     size_t best_len = 0;
+    bool best_exact = false;
     for (int i = 0; i < g_config.auth_count; i++) {
-        size_t n = strlen(g_config.auth[i].prefix);
-        if (path_under_prefix(path, g_config.auth[i].prefix) && (best < 0 || n > best_len)) {
+        const char *prefix = g_config.auth[i].prefix;
+        size_t n = strlen(prefix);
+        if (!path_under_prefix(path, prefix)) continue;
+        /* Règles /admin et /Admin : à longueur égale, celle qui a la bonne casse l'emporte. */
+        bool exact = strncmp(path, prefix, n) == 0;
+        if (best < 0 || n > best_len || (n == best_len && exact && !best_exact)) {
             best = i;
             best_len = n;
+            best_exact = exact;
         }
     }
     return best;

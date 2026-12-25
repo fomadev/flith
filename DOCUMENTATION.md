@@ -926,7 +926,10 @@ The browser shows a login window for `/admin` and everything under it
 (`/admin/stats.html`...), but not for `/administration` (the prefix must be
 followed by `/` or the end of the path). The most specific rule wins. `AUTH`
 also protects proxy routes. Upper and lower case are treated alike (`/ADMIN` is
-protected too), and `//admin` or `/./admin` count as `/admin`.
+protected too), and `//admin` or `/./admin` count as `/admin`. If two rules
+differ only by case, each path uses the rule written with its exact case. On
+Windows, the rules also apply to the real name of the file, so a short name such
+as `ADMINI~1` does not avoid them.
 
 > **Important:** Basic authentication sends the password with every request,
 > merely encoded (not encrypted). On the Internet, use it **only behind

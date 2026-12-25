@@ -175,6 +175,11 @@ static void test_normalize(void) {
     CHECK(auth_find_rule("/admin") == 0);
     CHECK(auth_find_rule("/ADMIN/x") == 0);
     CHECK(auth_find_rule("/administrateur") == -1);
+    /* Deux règles qui ne diffèrent que par la casse gardent chacune leur mot de passe. */
+    CHECK(config_apply(&g_config, "AUTH", "/Admin v:autre", err, sizeof(err)));
+    CHECK(auth_find_rule("/admin/x") == 0);
+    CHECK(auth_find_rule("/Admin/x") == 1);
+    CHECK(auth_find_rule("/ADMIN/x") == 0);
     static const char *variants[] = { "//admin/", "/./admin/", "/%2fadmin/", "/%2e/admin/x", "/admin/./x" };
     for (size_t i = 0; i < sizeof(variants) / sizeof(variants[0]); i++) {
         char raw[128], storage[256];
