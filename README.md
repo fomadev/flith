@@ -33,7 +33,7 @@ flith start
 
 | | |
 |---|---|
-| **Tiny** | ≈ 300 KB, a few MB of RAM, ≈ 340 KB Docker image |
+| **Tiny** | ≈ 300 KB, a few MB of RAM, ≈ 360 KB Docker image |
 | **Zero dependencies** | No OpenSSL, no zlib, no runtime: only the system C library |
 | **Optional HTTPS** | `make TLS=1`: TLS 1.2/1.3 through a small Rust module (rustls), HTTP → HTTPS redirect, HSTS |
 | **Fast** | Thread pool, keep-alive, in-memory cache, gzip, `sendfile()` |
@@ -75,8 +75,7 @@ make            # builds bin/flith (or bin/flith.exe)
 make test       # unit tests
 ```
 
-With HTTPS (you also need [Rust](https://rustup.rs); on Windows with
-MinGW: `rustup target add x86_64-pc-windows-gnu`):
+With HTTPS (you also need [Rust](https://rustup.rs)):
 
 ```bash
 make TLS=1      # adds the tls/ module (rustls)
@@ -86,7 +85,7 @@ make TLS=1 test
 ### Docker
 
 Ready-made image on [Docker Hub](https://hub.docker.com/r/fomadev0/flith)
-(`linux/amd64` and `linux/arm64`, ≈ 340 KB):
+(`linux/amd64` and `linux/arm64`, ≈ 360 KB):
 
 ```bash
 docker run -p 8090:8090 -v "$PWD/public:/srv/public:ro" fomadev0/flith

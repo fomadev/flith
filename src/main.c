@@ -221,6 +221,21 @@ static void make_absolute(char *path, size_t size, const char *cwd) {
     if (n < 0 || (size_t)n >= size) return;   /* trop long : on garde le chemin relatif */
     memcpy(path, tmp, (size_t)n + 1);
 }
+
+static long file_size(const char *path) {
+    flith_stat_t st;
+    return flith_stat(path, &st) == 0 ? (long)st.size : 0;
+}
+
+/* Affiche ce que le démon a écrit dans le journal depuis `from` : la raison de l'échec y est. */
+static void print_log_since(const char *path, long from) {
+    FILE *f = flith_fopen(path, "r");
+    if (!f) return;
+    char line[1024];
+    if (fseek(f, from, SEEK_SET) == 0)
+        while (fgets(line, sizeof(line), f)) fputs(line, stderr);
+    fclose(f);
+}
 #endif
 
 /* ---------------------------------------------------------------------- */
@@ -261,11 +276,17 @@ static int cmd_start(int argc, char **argv) {
             flith_log(LOG_ERROR, "FLith tourne déjà en arrière-plan (PID %ld). Utilisez `flith stop` d'abord.", old);
             return 1;
         }
-        printf("FLith démarre en arrière-plan sur le port %d.\n", g_config.port);
-        printf("  Journal : %s\n  PID     : %s\n  Arrêt   : flith stop\n", g_config.log_file, g_config.pid_file);
-        if (flith_daemonize() != 0) {
-            flith_log(LOG_ERROR, "Le passage en arrière-plan a échoué");
+        long log_start = file_size(g_config.log_file);
+        int started = flith_daemonize();
+        if (started < 0) {
+            print_log_since(g_config.log_file, log_start);
+            fprintf(stderr, "FLith n'a pas pu démarrer en arrière-plan.\n");
             return 1;
+        }
+        if (started > 0) {   /* processus de départ : le démon écoute */
+            printf("FLith tourne en arrière-plan sur le port %d.\n", g_config.port);
+            printf("  Journal : %s\n  PID     : %s\n  Arrêt   : flith stop\n", g_config.log_file, g_config.pid_file);
+            return 0;
         }
         if (flith_log_init(g_config.log_level, g_config.log_file) != 0) return 1;
         if (!flith_pidfile_write(g_config.pid_file))

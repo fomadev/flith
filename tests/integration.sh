@@ -114,7 +114,7 @@ SPA_FALLBACK=1
 CORS_ORIGIN=*
 AUTH=/admin admin:s3cret
 PROXY=/api http://127.0.0.1:$DEAD_PORT, http://127.0.0.1:$BACKEND_PORT
-PROXY=/nul http://127.0.0.1:$NUL_PORT
+PROXY=/py http://127.0.0.1:$NUL_PORT
 HEALTH_CHECK_INTERVAL=1
 LIVE_RELOAD=1
 ACCESS_LOG=1
@@ -214,15 +214,25 @@ expect "envoi lent mais régulier (plus long que REQUEST_TIMEOUT) accepté" "200
 
 echo "== Proxy inverse"
 expect "proxy vers backend" '{"backend":"ok"}' "$(curl -s "$BASE/api/hello.json")"
+expect "Upgrade: h2c ignoré (curl --http2)" '{"backend":"ok"}' \
+    "$(curl -s -H 'Connection: Upgrade, HTTP2-Settings' -H 'Upgrade: h2c' -H 'HTTP2-Settings: AAMAAABkAAQAoAAAAAIAAAAA' "$BASE/api/hello.json")"
+expect "WebSocket vers un backend refusé" "501" "$(code -H 'Connection: Upgrade' -H 'Upgrade: websocket' "$BASE/api/hello.json")"
 ALL=$(for _ in 1 2 3 4; do printf '%s ' "$(code "$BASE/api/hello.json")"; done)
 expect "bascule si un backend est mort" "200 200 200 200 " "$ALL"
 if [ -n "$PYTHON" ]; then
-    "$PYTHON" "$ROOT/tests/hostile.py" nul-backend "$NUL_PORT" & NUL_PID=$!
+    "$PYTHON" "$ROOT/tests/hostile.py" backend "$NUL_PORT" & NUL_PID=$!
     for _ in $(seq 1 30); do (exec 3<>"/dev/tcp/127.0.0.1/$NUL_PORT") 2>/dev/null && break; sleep 0.1; done
     sleep 1.2     # le contrôle de santé doit revoir ce backend
-    expect "octet nul dans la réponse du backend -> 502" "502" "$(code -m 5 "$BASE/nul/x")"
+    expect "octet nul dans la réponse du backend -> 502" "502" "$(code -m 5 "$BASE/py/nul")"
+    expect "réponses 1xx du backend : la réponse finale est transmise" "200 final" "$(curl -s -m 5 -w '%{http_code} ' -o prov.txt "$BASE/py/provisoire")$(cat prov.txt)"
+    expect "103 Early Hints transmis au client" "1" "$(curl -s -i -m 5 "$BASE/py/provisoire" | grep -c '^HTTP/1.1 103')"
+    expect "103 non transmis à un client HTTP/1.0" "0" "$(curl -s -i -m 5 --http1.0 "$BASE/py/provisoire" | grep -c '^HTTP/1.1 103')"
+    expect "réponses 1xx sans fin -> 502" "502" "$(code -m 5 "$BASE/py/sans-fin")"
+    expect "101 non demandé -> 502" "502" "$(code -m 5 "$BASE/py/101")"
+    expect "réponse en morceaux pour HTTP/1.1" "salut" "$(curl -s -m 5 "$BASE/py/chunked")"
+    expect "pas de morceaux pour un client HTTP/1.0" "salut" "$(curl -s -m 5 --http1.0 --raw "$BASE/py/chunked")"
     kill "$NUL_PID" 2>/dev/null; wait "$NUL_PID" 2>/dev/null; NUL_PID=""
-else skip "octet nul dans la réponse du backend" "Python 3 absent"; fi
+else skip "réponses hostiles ou particulières du backend" "Python 3 absent"; fi
 expect "404 transmis par le backend" "404" "$(code "$BASE/api/absent")"
 
 echo "== Live reload & WebSocket"
@@ -281,12 +291,9 @@ if wait_up "$LIM_PORT"; then
     sleep 1.1   # seau à jetons plein après la sonde de démarrage
     expect "en-tête CSP" "1" "$(curl -s -D - -o /dev/null "$LIM_BASE/" | grep -ci "content-security-policy: default-src 'self'")"
     expect "en-tête Cache-Control" "1" "$(curl -s -D - -o /dev/null "$LIM_BASE/" | grep -ci 'cache-control: max-age=60')"
-    # Rafale : on garde les en-têtes de la première réponse 429 (le seau se remplit à 3 jetons/s).
-    LIMITED=""
-    for _ in $(seq 1 10); do
-        H=$(curl -s -D - -o /dev/null "$LIM_BASE/")
-        case "$H" in "HTTP/1.1 429"*) LIMITED="$H"; break ;; esac
-    done
+    # Rafale dans un seul curl : lancer un processus par requête laisserait le seau (3 jetons/s)
+    # se remplir sur une machine lente. On garde les en-têtes de la première réponse 429.
+    LIMITED=$(curl -s -i "$LIM_BASE/?[1-20]" | tr -d '\r' | awk '/^HTTP\/1.1 / { if (on) exit; on = ($2 == 429) } on')
     expect "RATE_LIMIT : 429 après la rafale" "1" "$([ -n "$LIMITED" ] && echo 1 || echo 0)"
     expect "RATE_LIMIT : Retry-After" "1" "$(echo "$LIMITED" | grep -ci '^retry-after: 1')"
     sleep 1.5
@@ -399,8 +406,14 @@ if [ $UNIX -eq 1 ]; then
     SERVER_PID=""
     grep -q "FLith est arrêté" server.log && ok "message d'arrêt dans le journal" || ko "message d'arrêt" "absent"
 
-    "$FLITH" start -d > /dev/null 2>&1
-    wait_up "$PORT" && ok "mode démon : serveur joignable" || ko "mode démon" "injoignable"
+    # Port occupé par le backend : -d doit échouer, dire pourquoi et ne pas laisser de fichier PID.
+    BUSY=$("$FLITH" start "$BACKEND_PORT" -d 2>&1); expect "mode démon : port occupé -> code 1" "1" "$?"
+    case "$BUSY" in *"$BACKEND_PORT est déjà utilisé"*) ok "mode démon : raison de l'échec affichée" ;; *) ko "mode démon : raison de l'échec" "$BUSY" ;; esac
+    [ ! -f flith.pid ] && ok "mode démon : pas de fichier PID après un échec" || ko "fichier PID" "laissé après un échec"
+
+    # Aucune attente : quand la commande rend la main, le serveur répond déjà.
+    "$FLITH" start -d > /dev/null 2>&1; expect "mode démon : démarrage" "0" "$?"
+    "$FLITH" health "$PORT" > /dev/null 2>&1 && ok "mode démon : serveur joignable" || ko "mode démon" "injoignable"
     [ -f flith.pid ] && ok "fichier PID créé" || ko "fichier PID" "absent"
     "$FLITH" stop >/dev/null 2>&1; expect "flith stop" "0" "$?"
     [ ! -f flith.pid ] && ok "fichier PID supprimé" || ko "fichier PID" "toujours présent"

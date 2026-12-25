@@ -32,6 +32,7 @@
 #define CONNECT_TIMEOUT_MS 3000
 #define RESP_HEAD_MAX      16384
 #define RELAY_CHUNK        (64 * 1024)
+#define MAX_INTERIM        32             /* réponses 1xx acceptées avant la vraie réponse */
 
 typedef struct {
     atomic_bool healthy;
@@ -112,7 +113,8 @@ int proxy_match(const char *path) {
 /* En-têtes "hop-by-hop" : propres à une connexion, jamais retransmis. */
 static bool is_hop_header(const char *name) {
     static const char *hop[] = { "Connection", "Keep-Alive", "Proxy-Connection", "Proxy-Authenticate",
-                                 "Proxy-Authorization", "TE", "Trailer", "Transfer-Encoding", "Upgrade" };
+                                 "Proxy-Authorization", "TE", "Trailer", "Transfer-Encoding", "Upgrade",
+                                 "HTTP2-Settings" };
     for (size_t i = 0; i < sizeof(hop) / sizeof(hop[0]); i++)
         if (!strcasecmp(name, hop[i])) return true;
     return false;
@@ -121,7 +123,9 @@ static bool is_hop_header(const char *name) {
 char *proxy_build_request(FlithConn *c, HttpRequest *req, const BackendConf *bc, size_t *len) {
     StrBuf sb;
     sb_init(&sb);
-    sb_printf(&sb, "%s %s HTTP/1.1\r\n", req->method, req->target);
+    /* Même version que le client : un backend n'envoie pas de réponse "chunked" en HTTP/1.0,
+     * et un client HTTP/1.0 ne saurait pas la lire. */
+    sb_printf(&sb, "%s %s HTTP/1.%d\r\n", req->method, req->target, req->version_minor);
 
     const char *host = http_header_get(req, "Host");
     const char *xff = NULL;
@@ -163,8 +167,11 @@ static int relay_response(FlithConn *c, socket_t bs, bool *timed_out) {
     if (!buf) return -1;
     size_t have = 0;
     long head_end = -1;
+    int status = 0;
+    int interim = 0;
     *timed_out = false;
 
+next_head:
     while (head_end < 0 && have < RESP_HEAD_MAX) {
         long n = flith_recv(bs, buf + have, RESP_HEAD_MAX - have);
         if (n <= 0) {
@@ -179,8 +186,27 @@ static int relay_response(FlithConn *c, socket_t bs, bool *timed_out) {
     /* La suite cherche les fins de ligne avec strstr, qui s'arrêterait sur un octet nul. */
     if (memchr(buf, '\0', (size_t)head_end)) { free(buf); return -1; }
 
-    int status = atoi(buf + 9);
+    status = atoi(buf + 9);
     if (status < 100 || status > 599) { free(buf); return -1; }
+
+    /* Réponse provisoire (1xx) : la vraie réponse suit sur la même connexion. "100 Continue" nous
+     * était destiné ; les autres (103 Early Hints) vont au client, sauf en HTTP/1.0 qui les ignore. */
+    if (status < 200) {
+        if (status == 101 || ++interim > MAX_INTERIM) { free(buf); return -1; }
+        if (status != 100 && c->req->version_minor == 1 &&
+            flith_stream_send_all(&c->io, buf, (size_t)head_end) != 0) {
+            c->status = status;
+            c->headers_sent = true;
+            c->keep_alive = false;
+            c->force_close = true;
+            free(buf);
+            return 0;
+        }
+        have -= (size_t)head_end;
+        memmove(buf, buf + head_end, have);
+        head_end = find_head_end(buf, have);
+        goto next_head;
+    }
 
     /* Réécriture des en-têtes */
     StrBuf sb;
@@ -245,7 +271,9 @@ static int relay_response(FlithConn *c, socket_t bs, bool *timed_out) {
 
 void proxy_handle(FlithConn *c, HttpRequest *req, int route) {
     const ProxyRouteConf *pr = &g_config.proxies[route];
-    if (http_header_get(req, "Upgrade")) {
+    /* Les autres protocoles proposés (h2c, par "curl --http2") sont facultatifs : on répond en HTTP/1.1. */
+    const char *upgrade = http_header_get(req, "Upgrade");
+    if (upgrade && http_header_has_token(upgrade, "websocket")) {
         resp_error(c, 501, "WebSocket proxying is not supported.");
         return;
     }

@@ -26,6 +26,17 @@ The project follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PAT
 - A backend response with a NUL byte in its headers now gives a 502 instead of
   an endless loop.
 
+### Fixed
+- `flith start -d` waits until the server is listening. If it cannot start (port
+  already in use, for example), it prints the reason and exits with code 1
+  instead of announcing a success.
+- Proxy: requests with `Upgrade: h2c` (`curl --http2`) are answered over
+  HTTP/1.1 instead of being refused with a 501. Only WebSocket is refused.
+- Proxy: interim responses (`100`, `103 Early Hints`) are no longer taken for
+  the final response.
+- Proxy: a request from an HTTP/1.0 client is sent to the backend as HTTP/1.0,
+  so the client no longer receives a chunked body it cannot read.
+
 ### Breaking changes
 - **LITH is now FLith.** The F stands for Fordima / FomaDev. There are no
   aliases for the old names:
@@ -47,6 +58,15 @@ The project follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PAT
 
 ### Added
 - New logo and icon (`branding/`).
+- Compiler protections are on by default: stack canaries, `_FORTIFY_SOURCE`,
+  PIE (static executables included), read-only GOT, and ASLR/DEP flags on
+  Windows. `make HARDEN=0` turns them off for old compilers.
+- `make fuzz`: fuzzing of the HTTP parser under sanitizers, also run by the CI.
+- `scripts/bench.sh`: size, start-up time, memory, throughput and latency, alone
+  or compared with another executable.
+- Pinned build tools: Rust version for `make TLS=1` (`tls/rust-toolchain.toml`)
+  and Alpine 3.25.1, by digest, for the Docker image (3.20 is no longer
+  maintained).
 - **Native HTTPS, as a build option**: `make TLS=1`. Encryption is handled by a
   small Rust module (`tls/`, **rustls** library, *ring* crypto provider) built
   as a static library and called through a minimal C API (`tls/flith_tls.h`).

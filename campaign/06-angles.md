@@ -10,7 +10,7 @@ The strongest angle, because anyone can check it. Compressed Docker images, `lin
 | `httpd:alpine` | 20.9 MB | ≈ 190× |
 | `nginx:alpine` | 28.8 MB | ≈ 265× |
 
-Compare download with download. The 340 KB figure is the unpacked image, so never set it against these numbers. Always add that Nginx and Apache do more.
+Compare download with download. The 360 KB figure is the unpacked image, so never set it against these numbers. Always add that Nginx and Apache do more.
 
 ## 2. Memory at idle and under load
 

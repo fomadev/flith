@@ -64,7 +64,7 @@ What makes it special:
 | Spread traffic over several copies of my application | Load balancing with failure detection |
 | Protect a page with a password | `AUTH=/admin user:password` |
 | Monitor my server | Statistics pages, Prometheus/Grafana format |
-| Deploy to the cloud | ≈ 340 KB Docker image |
+| Deploy to the cloud | ≈ 360 KB Docker image |
 
 ### 0.3 What FLith does not do (yet)
 
@@ -318,9 +318,10 @@ make TLS=1
 make TLS=1 test
 ```
 
-On Windows with MinGW, add once and for all the Rust target compatible with
-gcc: `rustup target add x86_64-pc-windows-gnu` (with MSYS2, installing
-`mingw-w64-x86_64-rust` is enough). The first build downloads the Rust
+The compiler version is pinned in `tls/rust-toolchain.toml`: rustup downloads it
+on the first build, along with the target that gcc needs on Windows. Without
+rustup (MSYS2's `mingw-w64-x86_64-rust`, Linux distributions), the installed
+`cargo` is used. The first build downloads the Rust
 dependencies (versions pinned by `tls/Cargo.lock`) and takes one or two
 minutes; the next ones are instant. The executable grows from about 300 KB to
 about 1.5 MB. Without `TLS=1`, none of this is involved.
@@ -1222,10 +1223,12 @@ flith start -d
 ```
 
 FLith detaches from the terminal (you can close it) and keeps running. It
-prints where its log and PID file are and how to stop it:
+prints where its log and PID file are and how to stop it. The command returns
+once the server is listening; if it cannot start (port already in use, invalid
+certificate...), it prints the reason and exits with code 1:
 
 ```text
-FLith démarre en arrière-plan sur le port 8090.
+FLith tourne en arrière-plan sur le port 8090.
   Journal : /home/me/my-site/flith.log
   PID     : /home/me/my-site/flith.pid
   Arrêt   : flith stop
@@ -1367,7 +1370,7 @@ block in a server configured with a certificate (for example through `certbot`).
 
 The provided `Dockerfile` builds FLith as a static executable and produces a
 **`scratch`** (empty) image that only contains FLith and the site: about
-**340 KB**, with no shell or operating system to update.
+**360 KB**, with no shell or operating system to update.
 
 The official image is published on Docker Hub as **`fomadev0/flith`**, for
 `linux/amd64` and `linux/arm64`, every time a version is released:
@@ -1547,9 +1550,11 @@ This chapter is for the curious and for contributors. It is not needed to use FL
 |---------|--------|
 | `make` | Builds `bin/flith` |
 | `make test` | Builds and runs the unit tests |
+| `make fuzz` | Fuzzes the HTTP parser for 30 s (needs clang); longer: `FUZZ_TIME=600` |
 | `make integration` | Runs the integration tests (bash + curl) |
 | `make DEBUG=1` | Debug build, with AddressSanitizer and UBSan (except on Windows) |
 | `make STATIC=1` | Static executable (no shared library required) |
+| `make HARDEN=0` | Turns off the compiler protections (stack canaries, checked libc functions, PIE, read-only GOT), which are on by default. Only useful with a very old compiler |
 | `make TLS=1` | Adds HTTPS (Rust `tls/` module, requires `cargo`). Repeat it on every command: `make TLS=1 test`, `make TLS=1 integration` |
 | `make CFLAGS="-O3 -march=native"` | Custom compiler options |
 | `make install` / `make uninstall` | Installs / removes `flith` in `$(PREFIX)/bin` (default `/usr/local`) |
@@ -1575,12 +1580,31 @@ This chapter is for the curious and for contributors. It is not needed to use FL
   keep-alive, proxy, `wss://` WebSocket, rejection of plain HTTP and cutting off
   handshakes that are too slow. With the standard executable, the script checks
   that `TLS_PORT` is rejected with a clear message.
+- **Fuzzing** (`tests/fuzz_http.c`, `make fuzz`): libFuzzer sends millions of
+  generated requests to the HTTP parser under sanitizers, and checks what the
+  server relies on: no path leaving the public folder, no line break in a
+  header, unambiguous body length, valid ranges.
 
 Continuous integration (GitHub Actions) runs all of this on Linux (including a
-run under sanitizers, with and without HTTPS), macOS and Windows (with and
+run under sanitizers, with and without HTTPS, and 30 s of fuzzing), macOS and Windows (with and
 without HTTPS), and builds the Docker image, on every `push`.
 
-### 14.3 Adding a feature
+### 14.3 Measuring performance
+
+On Linux, `scripts/bench.sh` (it needs `ab`, package `apache2-utils`) measures
+the executable size, start-up time, memory, file descriptors, throughput and
+latency in about a minute, and prints a table. Give it a second executable to
+compare two versions on the same machine:
+
+```bash
+scripts/bench.sh                                 # bin/flith alone
+scripts/bench.sh bin/flith /path/to/old/flith    # comparison
+```
+
+The client runs on the same machine as the server: use the figures to compare
+versions, not as the limit of what FLith can serve.
+
+### 14.4 Adding a feature
 
 1. Read [CONTRIBUTING.md](CONTRIBUTING.md) (code and license rules).
 2. Create a branch: `git checkout -b feature/my-feature`.
@@ -1695,7 +1719,7 @@ numbers were dropped: the project, then called LITH, started again cleanly at
 | Monitoring dashboard | `/__flith/status` (JSON), protected |
 | Prometheus metrics | `/__flith/metrics` |
 | Zero-copy (`sendfile`) | on Linux |
-| Containerization | `scratch` image ≈ 340 KB + health check, published on Docker Hub |
+| Containerization | `scratch` image ≈ 360 KB + health check, published on Docker Hub |
 
 **Delivered in 2.0.0**: the new name, FLith, and **native HTTPS** (`make TLS=1` option, Rust module +
 rustls, see 16.4), with HTTP → HTTPS redirect and HSTS.

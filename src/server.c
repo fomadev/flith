@@ -15,6 +15,7 @@
 #include "server.h"
 #include "cache.h"
 #include "config.h"
+#include "daemon.h"
 #include "handlers.h"
 #include "logger.h"
 #include "metrics.h"
@@ -235,7 +236,7 @@ static void handle_connection(socket_t sock, const char *ip, bool tls) {
 
             if (take < cl) {
                 const char *expect = http_header_get(&req, "Expect");
-                if (expect && strcasecmp(expect, "100-continue") == 0)
+                if (expect && req.version_minor == 1 && strcasecmp(expect, "100-continue") == 0)
                     flith_stream_send_all(&c.io, "HTTP/1.1 100 Continue\r\n\r\n", 25);
                 size_t got = take;
                 uint64_t body_start = flith_now_ms();
@@ -486,6 +487,7 @@ int server_run(void) {
         flith_log(LOG_INFO, "HTTPS actif : https://%s:%d  (certificat '%s'%s%s)", shown, g_config.tls_port, g_config.tls_cert,
                  g_config.tls_redirect ? ", HTTP redirigé vers HTTPS" : "", g_config.hsts ? ", HSTS" : "");
     flith_log(LOG_INFO, "Appuyez sur Ctrl+C pour arrêter.");
+    flith_daemon_ready();
 
     while (!server_stopping()) {
         fd_set rfds;

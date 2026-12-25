@@ -20,6 +20,28 @@
     #include <sys/stat.h>
 #endif
 
+#ifndef _WIN32
+static int g_ready_fd = -1;   /* côté démon du tube qui le relie au processus de départ */
+
+/* Attend l'octet envoyé par flith_daemon_ready(). Tube fermé sans octet : le démon est mort. */
+static int wait_ready(int fd) {
+    char byte;
+    ssize_t n;
+    do n = read(fd, &byte, 1); while (n < 0 && errno == EINTR);
+    close(fd);
+    return n == 1 ? 1 : -1;
+}
+#endif
+
+void flith_daemon_ready(void) {
+#ifndef _WIN32
+    if (g_ready_fd < 0) return;
+    if (write(g_ready_fd, "1", 1) < 0) { /* le processus de départ a été interrompu : sans importance */ }
+    close(g_ready_fd);
+    g_ready_fd = -1;
+#endif
+}
+
 int flith_daemonize(void) {
 #ifdef _WIN32
     flith_log(LOG_WARN, "Le mode démon n'existe pas sous Windows : FLith reste au premier plan.");
@@ -28,19 +50,34 @@ int flith_daemonize(void) {
     fflush(stdout);
     fflush(stderr);
 
-    pid_t pid = fork();                 /* 1. le parent rend la main au terminal */
-    if (pid < 0) return -1;
-    if (pid > 0) _exit(0);
+    int ready[2];
+    if (pipe(ready) != 0) return -1;
 
-    if (setsid() < 0) return -1;        /* 2. nouvelle session, plus de terminal de contrôle */
+    pid_t pid = fork();                 /* 1. le parent attend le démarrage, puis rend la main */
+    if (pid < 0) {
+        close(ready[0]);
+        close(ready[1]);
+        return -1;
+    }
+    if (pid > 0) {
+        close(ready[1]);
+        return wait_ready(ready[0]);
+    }
+    close(ready[0]);
+    g_ready_fd = fcntl(ready[1], F_DUPFD, 3);   /* hors de 0-2, redirigés plus bas */
+    close(ready[1]);
+    if (g_ready_fd < 0) _exit(1);
+    fcntl(g_ready_fd, F_SETFD, FD_CLOEXEC);
+
+    if (setsid() < 0) _exit(1);         /* 2. nouvelle session, plus de terminal de contrôle */
     signal(SIGHUP, SIG_IGN);
 
     pid = fork();                       /* 3. ne pourra jamais réacquérir de terminal */
-    if (pid < 0) return -1;
+    if (pid < 0) _exit(1);
     if (pid > 0) _exit(0);
 
     umask(022);
-    if (chdir("/") != 0) return -1;     /* 4. ne bloque aucun point de montage */
+    if (chdir("/") != 0) _exit(1);      /* 4. ne bloque aucun point de montage */
 
     int fd = open("/dev/null", O_RDWR); /* 5. entrées/sorties standard vers /dev/null */
     if (fd >= 0) {
