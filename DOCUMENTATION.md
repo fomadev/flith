@@ -373,7 +373,7 @@ flith start
 You will see something like this ("ready", "press Ctrl+C to stop"):
 
 ```text
-[2026-10-18 10:00:00] INFO  FLith 2.0.0 prêt : http://localhost:8090  (dossier 'public', 32 threads, cache on, gzip on)
+[2026-10-18 10:00:00] INFO  FLith 2.0.0 prêt : http://localhost:8090  (dossier 'public', 256 threads, cache on, gzip on)
 [2026-10-18 10:00:00] INFO  Appuyez sur Ctrl+C pour arrêter.
 ```
 
@@ -522,12 +522,12 @@ and FLith refuses to start: you never end up with a half-applied configuration.
 |-----|---------|-------------|
 | `HOST` | `0.0.0.0` | Listening address. `0.0.0.0` = every IPv4 interface (reachable from the local network). `127.0.0.1` = only from this machine. `::` = IPv4 and IPv6 |
 | `PORT` | `8090` | Listening port (1 to 65535). Ports below 1024 require administrator rights on Linux |
-| `THREADS` | `0` (auto) | Number of worker threads. Auto = 8 × number of cores, between 16 and 128 |
+| `THREADS` | `0` (auto) | Number of worker threads. Auto = 8 × number of cores, between 256 and 512. Each open connection uses one thread (see 7.6) |
 | `MAX_PENDING` | `1024` | Connections allowed to wait for a free thread. Beyond that: immediate `503` response |
 | `KEEPALIVE_TIMEOUT` | `5` | Seconds an idle connection stays open for the next request. `0` disables keep-alive |
 | `KEEPALIVE_MAX` | `100` | Maximum number of requests per connection |
 | `REQUEST_TIMEOUT` | `10` | Seconds allowed to send the headers of a request. A body may take longer if it keeps arriving: no pause longer than this value, and at least 1 KB/s on average. Protects against "slowloris" attacks |
-| `MAX_BODY_SIZE` | `10M` | Maximum size of a request body (form, file upload to the proxy). Beyond that: `413` |
+| `MAX_BODY_SIZE` | `10M` | Maximum size of a request body (form, file upload to the proxy). Beyond that: `413`. Each body is held in memory while it is received (see 7.6) |
 
 ### 5.3 Files
 
@@ -826,15 +826,26 @@ interrupted downloads.
   connection open for a few seconds (`KEEPALIVE_TIMEOUT`) so that the browser
   can send the next requests over it (CSS, images...).
 - **Threads**: FLith serves several visitors at the same time thanks to a group
-  of "workers" (threads) created at startup. The automatic number almost always
-  fits. If many visitors stay connected for a long time, increase `THREADS`.
+  of "workers" (threads) created at startup. Each open
+  connection uses one thread, even while it is idle, slow or waiting for a
+  backend. The automatic number (at least 256) suits small and medium sites. If
+  more visitors than that stay connected at the same time, increase `THREADS`
+  (1024 at most) or lower `KEEPALIVE_TIMEOUT`.
+- **Memory**: idle threads cost little, but each request body is held in memory
+  while it is received. The worst case is `THREADS` × `MAX_BODY_SIZE`: 2.5 GB
+  with 256 threads and the default `10M`. If your site does not receive files,
+  lower `MAX_BODY_SIZE` (for example `1M`, which gives 256 MB).
+- **Direct exposure to the Internet**: FLith does not limit the number of
+  connections per IP address. A client that keeps enough slow connections open
+  can still occupy every thread. On an exposed server, put a proxy or a filter
+  that limits connections per IP in front of FLith (nginx, HAProxy, Cloudflare...).
 - **Under heavy load**, when visitors are waiting for a free thread, FLith
   closes idle connections after each response to serve everyone fairly.
 
 ### 7.7 Orders of magnitude
 
 On an ordinary laptop, FLith serves several thousand requests per second
-with less than 10 MB of memory. The automated tests send thousands of
+with less than 20 MB of memory (about 9 MB at rest on Linux). The automated tests send thousands of
 concurrent requests without errors or resource leaks. The limiting factor is
 usually the network, not FLith.
 
@@ -1156,7 +1167,7 @@ Kubernetes, load balancers and the `flith health` command.
   "started_at": "2026-10-18T08:00:00Z",
   "uptime_seconds": 3600,
   "pid": 4242,
-  "worker_threads": 32,
+  "worker_threads": 256,
   "memory_rss_bytes": 7147520,
   "connections": { "active": 3, "total": 5028 },
   "requests": { "total": 5011, "1xx": 0, "2xx": 4990, "3xx": 2, "4xx": 19, "5xx": 0,
@@ -1378,7 +1389,7 @@ The official image is published on Docker Hub as **`fomadev0/flith`**, for
 | Tag | Content | When to use it |
 |-----|---------|----------------|
 | `fomadev0/flith:2.0.0` | Exactly version 2.0.0, never changes | Production: you decide when to update |
-| `fomadev0/flith:1.0` | Latest 1.0.x (bug fixes) | Production with automatic fixes |
+| `fomadev0/flith:2.0` | Latest 2.0.x (bug fixes) | Production with automatic fixes |
 | `fomadev0/flith:latest` | Latest stable version | Trying it out |
 
 ```bash

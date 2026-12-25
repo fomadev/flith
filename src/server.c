@@ -31,6 +31,11 @@
 
 #define POLL_SLICE_MS     500
 #define WORKER_STACK_SIZE (512 * 1024)
+/* Chaque connexion ouverte, même inactive ou lente, occupe un thread : avec un pool trop petit,
+ * quelques dizaines de clients suffisent à faire attendre tous les autres. */
+#define AUTO_THREADS_MIN  256
+#define AUTO_THREADS_MAX  512
+#define THREAD_RESERVE    16
 #define BODY_MIN_RATE     1024    /* octets/s : débit minimal d'un envoi après REQUEST_TIMEOUT */
 #define STOP_GRACE_MS     1000    /* à l'arrêt : temps laissé pour finir d'envoyer les en-têtes */
 #define STOP_BODY_MS      5000    /* à l'arrêt : temps laissé pour finir d'envoyer le corps */
@@ -50,6 +55,7 @@ static struct {
     bool            shutdown;
     pthread_t      *threads;
     int             nthreads;
+    int             limit;      /* les threads d'indice >= limit se terminent (voir pool_start) */
 } P;
 
 static atomic_int g_stop;
@@ -301,10 +307,10 @@ done:
 /* ---------------------------------------------------------------------- */
 
 static void *worker_main(void *arg) {
-    (void)arg;
+    int index = (int)(intptr_t)arg;
     for (;;) {
         pthread_mutex_lock(&P.mu);
-        while (!P.head && !P.shutdown) pthread_cond_wait(&P.cond, &P.mu);
+        while (!P.head && !P.shutdown && index < P.limit) pthread_cond_wait(&P.cond, &P.mu);
         if (!P.head) {
             pthread_mutex_unlock(&P.mu);
             break;
@@ -346,14 +352,28 @@ static int pool_start(int n) {
     pthread_cond_init(&P.cond, NULL);
     P.threads = (pthread_t *)calloc((size_t)n, sizeof(pthread_t));
     if (!P.threads) return -1;
+    P.limit = n;
     pthread_attr_t attr;
     pthread_attr_init(&attr);
     pthread_attr_setstacksize(&attr, WORKER_STACK_SIZE);
     for (int i = 0; i < n; i++) {
-        if (pthread_create(&P.threads[i], &attr, worker_main, NULL) != 0) break;
+        if (pthread_create(&P.threads[i], &attr, worker_main, (void *)(intptr_t)i) != 0) break;
         P.nthreads++;
     }
     pthread_attr_destroy(&attr);
+    if (P.nthreads > 1 && P.nthreads < n) {
+        /* Limite du système atteinte (pids_limit d'un conteneur, ulimit -u...). En rendre quelques-uns :
+         * il en faut pour surveiller les backends et pour lancer "flith health". */
+        int started = P.nthreads;
+        int keep = started > 2 * THREAD_RESERVE ? started - THREAD_RESERVE : (started + 1) / 2;
+        pthread_mutex_lock(&P.mu);
+        P.limit = keep;
+        pthread_cond_broadcast(&P.cond);
+        pthread_mutex_unlock(&P.mu);
+        for (int i = keep; i < started; i++) pthread_join(P.threads[i], NULL);
+        P.nthreads = keep;
+        flith_log(LOG_WARN, "Limite de threads du système atteinte : %d threads au lieu de %d", keep, n);
+    }
     return P.nthreads > 0 ? 0 : -1;
 }
 
@@ -437,8 +457,8 @@ static void addr_to_ip(const struct sockaddr_storage *ss, char *out, size_t size
 
 static int auto_thread_count(void) {
     int n = flith_cpu_count() * 8;
-    if (n < 16) n = 16;
-    if (n > 128) n = 128;
+    if (n < AUTO_THREADS_MIN) n = AUTO_THREADS_MIN;
+    if (n > AUTO_THREADS_MAX) n = AUTO_THREADS_MAX;
     return n;
 }
 
@@ -449,7 +469,6 @@ int server_run(void) {
     }
     int threads = g_config.threads > 0 ? g_config.threads : auto_thread_count();
 
-    metrics_init(threads);
     cache_init(g_config.use_cache ? (size_t)g_config.cache_max_size : 0, (size_t)g_config.cache_file_max);
     ratelimit_init(g_config.rate_limit, g_config.rate_burst);
 
@@ -476,6 +495,7 @@ int server_run(void) {
         flith_net_cleanup();
         return 1;
     }
+    metrics_init(P.nthreads);
     proxy_init();
     if (g_config.live_reload) livereload_start();
 
