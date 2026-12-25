@@ -1550,6 +1550,7 @@ This chapter is for the curious and for contributors. It is not needed to use FL
 |---------|--------|
 | `make` | Builds `bin/flith` |
 | `make test` | Builds and runs the unit tests |
+| `make fuzz` | Fuzzes the HTTP parser for 30 s (needs clang); longer: `FUZZ_TIME=600` |
 | `make integration` | Runs the integration tests (bash + curl) |
 | `make DEBUG=1` | Debug build, with AddressSanitizer and UBSan (except on Windows) |
 | `make STATIC=1` | Static executable (no shared library required) |
@@ -1579,9 +1580,13 @@ This chapter is for the curious and for contributors. It is not needed to use FL
   keep-alive, proxy, `wss://` WebSocket, rejection of plain HTTP and cutting off
   handshakes that are too slow. With the standard executable, the script checks
   that `TLS_PORT` is rejected with a clear message.
+- **Fuzzing** (`tests/fuzz_http.c`, `make fuzz`): libFuzzer sends millions of
+  generated requests to the HTTP parser under sanitizers, and checks what the
+  server relies on: no path leaving the public folder, no line break in a
+  header, unambiguous body length, valid ranges.
 
 Continuous integration (GitHub Actions) runs all of this on Linux (including a
-run under sanitizers, with and without HTTPS), macOS and Windows (with and
+run under sanitizers, with and without HTTPS, and 30 s of fuzzing), macOS and Windows (with and
 without HTTPS), and builds the Docker image, on every `push`.
 
 ### 14.3 Measuring performance

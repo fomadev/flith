@@ -37,6 +37,9 @@ jobs:
           make test DEBUG=1
           FLITH_TEST_PORT=18190 bash tests/integration.sh
 
+      - name: Fuzzing de l'analyseur HTTP (30 s)
+        run: make fuzz
+
       - name: Cache du module HTTPS (Rust)
         uses: actions/cache@v4
         with:

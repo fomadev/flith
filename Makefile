@@ -120,7 +120,7 @@ $(shell mkdir -p build && [ -f $(VARIANT_STAMP) ] || { rm -f build/.variant-tls*
 TARGET      = $(BIN_DIR)/flith$(EXE)
 TEST_TARGET = $(BIN_DIR)/unit_tests$(EXE)
 
-.PHONY: all test integration install uninstall clean distclean
+.PHONY: all test integration fuzz install uninstall clean distclean
 
 all: $(TARGET)
 
@@ -156,6 +156,18 @@ test: $(TEST_TARGET)
 
 integration: $(TARGET)
 	bash tests/integration.sh
+
+# Fuzzing de l'analyseur HTTP (clang et libFuzzer). Durée en secondes : make fuzz FUZZ_TIME=600
+# Une entrée qui échoue est gardée dans build/fuzz/ ; pour la rejouer : bin/fuzz_http <fichier>
+FUZZ_CC   ?= clang
+FUZZ_TIME ?= 30
+fuzz:
+	@mkdir -p $(BIN_DIR) build/fuzz/corpus
+	$(FUZZ_CC) -std=c11 -Wall -Wextra -g -O1 -D_GNU_SOURCE -Iinclude \
+		-fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all \
+		-o $(BIN_DIR)/fuzz_http tests/fuzz_http.c src/http_parser.c src/platform.c -pthread
+	$(BIN_DIR)/fuzz_http -max_total_time=$(FUZZ_TIME) -max_len=4096 -timeout=5 -print_final_stats=1 \
+		-dict=tests/fuzz_http.dict -artifact_prefix=build/fuzz/ build/fuzz/corpus
 
 install: $(TARGET)
 	install -d $(DESTDIR)$(PREFIX)/bin
