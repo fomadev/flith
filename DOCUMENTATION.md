@@ -1223,10 +1223,12 @@ flith start -d
 ```
 
 FLith detaches from the terminal (you can close it) and keeps running. It
-prints where its log and PID file are and how to stop it:
+prints where its log and PID file are and how to stop it. The command returns
+once the server is listening; if it cannot start (port already in use, invalid
+certificate...), it prints the reason and exits with code 1:
 
 ```text
-FLith démarre en arrière-plan sur le port 8090.
+FLith tourne en arrière-plan sur le port 8090.
   Journal : /home/me/my-site/flith.log
   PID     : /home/me/my-site/flith.pid
   Arrêt   : flith stop

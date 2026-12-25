@@ -12,8 +12,15 @@
 
 #include <stdbool.h>
 
-/* Détache le processus du terminal (double fork). Retourne 0 dans le processus démon. */
+/*
+ * Détache le processus du terminal (double fork). Le processus de départ attend de savoir si le
+ * serveur a vraiment démarré. Retourne 0 dans le démon, 1 dans le processus de départ quand le
+ * démon est prêt, -1 en cas d'échec.
+ */
 int  flith_daemonize(void);
+
+/* Appelé par le serveur une fois les ports ouverts. Sans effet hors du mode démon. */
+void flith_daemon_ready(void);
 
 bool flith_pidfile_write(const char *path);
 long flith_pidfile_read(const char *path);     /* -1 si absent ou invalide */

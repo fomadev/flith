@@ -409,8 +409,14 @@ if [ $UNIX -eq 1 ]; then
     SERVER_PID=""
     grep -q "FLith est arrêté" server.log && ok "message d'arrêt dans le journal" || ko "message d'arrêt" "absent"
 
-    "$FLITH" start -d > /dev/null 2>&1
-    wait_up "$PORT" && ok "mode démon : serveur joignable" || ko "mode démon" "injoignable"
+    # Port occupé par le backend : -d doit échouer, dire pourquoi et ne pas laisser de fichier PID.
+    BUSY=$("$FLITH" start "$BACKEND_PORT" -d 2>&1); expect "mode démon : port occupé -> code 1" "1" "$?"
+    case "$BUSY" in *"$BACKEND_PORT est déjà utilisé"*) ok "mode démon : raison de l'échec affichée" ;; *) ko "mode démon : raison de l'échec" "$BUSY" ;; esac
+    [ ! -f flith.pid ] && ok "mode démon : pas de fichier PID après un échec" || ko "fichier PID" "laissé après un échec"
+
+    # Aucune attente : quand la commande rend la main, le serveur répond déjà.
+    "$FLITH" start -d > /dev/null 2>&1; expect "mode démon : démarrage" "0" "$?"
+    "$FLITH" health "$PORT" > /dev/null 2>&1 && ok "mode démon : serveur joignable" || ko "mode démon" "injoignable"
     [ -f flith.pid ] && ok "fichier PID créé" || ko "fichier PID" "absent"
     "$FLITH" stop >/dev/null 2>&1; expect "flith stop" "0" "$?"
     [ ! -f flith.pid ] && ok "fichier PID supprimé" || ko "fichier PID" "toujours présent"

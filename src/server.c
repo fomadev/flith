@@ -15,6 +15,7 @@
 #include "server.h"
 #include "cache.h"
 #include "config.h"
+#include "daemon.h"
 #include "handlers.h"
 #include "logger.h"
 #include "metrics.h"
@@ -486,6 +487,7 @@ int server_run(void) {
         flith_log(LOG_INFO, "HTTPS actif : https://%s:%d  (certificat '%s'%s%s)", shown, g_config.tls_port, g_config.tls_cert,
                  g_config.tls_redirect ? ", HTTP redirigé vers HTTPS" : "", g_config.hsts ? ", HSTS" : "");
     flith_log(LOG_INFO, "Appuyez sur Ctrl+C pour arrêter.");
+    flith_daemon_ready();
 
     while (!server_stopping()) {
         fd_set rfds;

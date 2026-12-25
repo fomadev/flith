@@ -27,6 +27,9 @@ The project follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PAT
   an endless loop.
 
 ### Fixed
+- `flith start -d` waits until the server is listening. If it cannot start (port
+  already in use, for example), it prints the reason and exits with code 1
+  instead of announcing a success.
 - Proxy: requests with `Upgrade: h2c` (`curl --http2`) are answered over
   HTTP/1.1 instead of being refused with a 501. Only WebSocket is refused.
 - Proxy: interim responses (`100`, `103 Early Hints`) are no longer taken for
