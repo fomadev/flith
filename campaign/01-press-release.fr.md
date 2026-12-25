@@ -1,8 +1,8 @@
 <p align="center"><img src="../branding/flith-logo-light.png" alt="FLith" width="420"></p>
 
-# LITH devient FLith : la version 2.0.0 apporte le HTTPS natif à un serveur web de 300 Ko
+# LITH devient FLith : la version 2.0.0 apporte le HTTPS natif à un serveur web livré dans une image Docker de 115 Ko
 
-**[Ville], le [date de sortie].** FomaDev publie aujourd'hui FLith v2.0.0, un serveur web HTTP/1.1 et reverse proxy léger, écrit en C11 standard. Cette version donne un nouveau nom au projet et ajoute le HTTPS natif grâce à un module Rust optionnel.
+**Kinshasa (RDC), le 25 décembre 2026.** FomaDev publie aujourd'hui FLith v2.0.0, un serveur web HTTP/1.1 et reverse proxy léger, écrit en C11 standard. Cette version donne un nouveau nom au projet et ajoute le HTTPS natif grâce à un module Rust optionnel.
 
 ## Pourquoi ce nouveau nom
 
@@ -38,4 +38,4 @@ Le code source est public, sous licence Fordima Public License. L'utilisation de
 
 **À propos de FomaDev.** FomaDev développe FLith et fait partie de Fordima. [À confirmer ou compléter.]
 
-**Contact :** [nom, e-mail]
+**Contact :** [github.com/fomadev/flith/issues](https://github.com/fomadev/flith/issues)

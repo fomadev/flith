@@ -1,5 +1,5 @@
 ---
-title: "I wrote a 300 KB web server in C11. Then I let Rust handle HTTPS."
+title: "I wrote a C11 web server that ships as a 115 KB Docker image. Then I let Rust handle HTTPS."
 published: false
 description: "How FLith fits a reverse proxy, gzip, live reload and Prometheus metrics into one small binary, and why its TLS is written in Rust."
 tags: c, rust, webdev, devops
@@ -12,7 +12,7 @@ Pull the official `nginx:alpine` image and you download about 29 MB. For a busy 
 
 I wanted to know how small a useful web server could be. Not a toy that answers `Hello, world` and falls over on the first malformed header, but one with keep-alive, caching, gzip, Range requests, a load-balancing reverse proxy and metrics.
 
-The answer came to about 300 KB of C11, using only the system C library.
+The answer came to a Docker image you download in 115 KB: a server written in C11 that uses only the system C library.
 
 Then I needed HTTPS, and the plan stopped working. Writing your own gzip is a good weekend. Writing your own TLS is a good way to end up in a CVE. OpenSSL would have cost me the "no dependencies" rule, so I tried something else: keep the core in C and hand encryption to Rust.
 
@@ -20,7 +20,7 @@ This is the story of FLith v2.0.0, called LITH until this week.
 
 ## Outline
 
-1. **What 300 KB contains.** A tour of the modules in `src/`, and what is missing on purpose, such as HTTP/2.
+1. **What fits in a 115 KB image.** A tour of the modules in `src/`, and what is missing on purpose, such as HTTP/2.
 2. **Parsing HTTP without trusting anyone.** Why FLith rejects a request that has both `Content-Length` and `Transfer-Encoding`, and how strict timeouts stop slowloris.
 3. **Serving files quickly.** The LRU cache, compressing each file once, and `sendfile()` on Linux.
 4. **gzip without zlib.** What a custom implementation gains and what it costs.

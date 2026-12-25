@@ -47,7 +47,7 @@ End each video on `branding/flith-logo-dark.png` for two seconds.
 
 ## 5. C and Rust together
 
-For Hacker News, r/C_Programming, r/rust and Lobsters. Lead with the decision: hand-written C for the server, audited Rust for the cryptography. Suggested title: **"Show HN: FLith, a 300 KB web server in C11 with optional rustls HTTPS"**.
+For Hacker News, r/C_Programming, r/rust and Lobsters. Lead with the decision: hand-written C for the server, audited Rust for the cryptography. Suggested title: **"Show HN: FLith, a web server in C11 with a 115 KB Docker image"**.
 
 Do not call FLith "open source": the Fordima Public License restricts some uses. Say "source available", and expect licence questions.
 
