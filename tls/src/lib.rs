@@ -176,9 +176,15 @@ pub extern "C" fn rtls_feed(s: *mut RtlsSession, data: *const u8, len: usize) ->
     let Some(s) = session(s) else { return RTLS_ERROR as c_int };
     let mut input = slice(data, len);
     while !input.is_empty() {
-        if let Err(e) = s.conn.read_tls(&mut input) {
-            s.last_error = e.to_string();
-            return RTLS_ERROR as c_int;
+        match s.conn.read_tls(&mut input) {
+            // Après close_notify, rustls ne lit plus rien : le reste est ignoré.
+            // Sans cette sortie, la boucle ne se terminerait jamais.
+            Ok(0) => break,
+            Ok(_) => {}
+            Err(e) => {
+                s.last_error = e.to_string();
+                return RTLS_ERROR as c_int;
+            }
         }
         if let Err(e) = s.conn.process_new_packets() {
             s.last_error = e.to_string();

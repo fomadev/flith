@@ -21,6 +21,8 @@ The project follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PAT
   still accepted as long as it averages 1 KB/s.
 - Fixed a stack overflow in the proxy on Linux and macOS when more than 1,024
   file descriptors are open.
+- HTTPS: data sent after the TLS closing message no longer keeps a thread
+  looping at 100% CPU.
 
 ### Breaking changes
 - **LITH is now FLith.** The F stands for Fordima / FomaDev. There are no

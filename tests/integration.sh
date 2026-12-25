@@ -39,6 +39,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Python est facultatif : il joue les clients et backends hostiles (tests/hostile.py).
+PYTHON=""
+for P in python3 python; do
+    "$P" -c 'import ssl, sys; sys.exit(sys.version_info < (3, 7))' >/dev/null 2>&1 && { PYTHON=$P; break; }
+done
+skip() { printf "  --   %s (ignoré : %s)\n" "$1" "$2"; }
+
 ok()   { PASS=$((PASS + 1)); printf "  \033[32mOK\033[0m   %s\n" "$1"; }
 ko()   { FAIL=$((FAIL + 1)); printf "  \033[31mÉCHEC\033[0m %s (%s)\n" "$1" "$2"; }
 expect() { # expect "description" "attendu" "obtenu"
@@ -351,6 +358,9 @@ EOF
         (exec 3<>"/dev/tcp/127.0.0.1/$TLS_PORT" && printf '\026\003\001' >&3 && timeout 8 cat <&3 >/dev/null; exec 3<&-) 2>/dev/null
         DUR=$(( $(date +%s) - START ))
         [ "$DUR" -le 5 ] && ok "HTTPS anti-slowloris : poignée de main coupée en ${DUR}s" || ko "HTTPS anti-slowloris" "${DUR}s"
+        if [ -n "$PYTHON" ]; then
+            expect "HTTPS : données après close_notify, connexion fermée" "fermé" "$("$PYTHON" "$ROOT/tests/hostile.py" tls-close "$TLS_PORT")"
+        else skip "HTTPS : données après close_notify" "Python 3 absent"; fi
         expect "serveur HTTPS toujours en vie" "200" "$(code $CA "$TLS_BASE/__flith/health")"
     fi
     kill "$TLS_PID" 2>/dev/null; wait "$TLS_PID" 2>/dev/null; TLS_PID=""
