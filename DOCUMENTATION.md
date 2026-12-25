@@ -1550,6 +1550,7 @@ This chapter is for the curious and for contributors. It is not needed to use FL
 | `make integration` | Runs the integration tests (bash + curl) |
 | `make DEBUG=1` | Debug build, with AddressSanitizer and UBSan (except on Windows) |
 | `make STATIC=1` | Static executable (no shared library required) |
+| `make HARDEN=0` | Turns off the compiler protections (stack canaries, checked libc functions, PIE, read-only GOT), which are on by default. Only useful with a very old compiler |
 | `make TLS=1` | Adds HTTPS (Rust `tls/` module, requires `cargo`). Repeat it on every command: `make TLS=1 test`, `make TLS=1 integration` |
 | `make CFLAGS="-O3 -march=native"` | Custom compiler options |
 | `make install` / `make uninstall` | Installs / removes `flith` in `$(PREFIX)/bin` (default `/usr/local`) |

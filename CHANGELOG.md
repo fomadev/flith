@@ -47,6 +47,9 @@ The project follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PAT
 
 ### Added
 - New logo and icon (`branding/`).
+- Compiler protections are on by default: stack canaries, `_FORTIFY_SOURCE`,
+  PIE (static executables included), read-only GOT, and ASLR/DEP flags on
+  Windows. `make HARDEN=0` turns them off for old compilers.
 - **Native HTTPS, as a build option**: `make TLS=1`. Encryption is handled by a
   small Rust module (`tls/`, **rustls** library, *ring* crypto provider) built
   as a static library and called through a minimal C API (`tls/flith_tls.h`).

@@ -6,6 +6,7 @@
 #  make integration  lance les tests d'intégration (bash + curl)
 #  make DEBUG=1      compilation de débogage (+ sanitizers hors Windows)
 #  make STATIC=1     exécutable statique (Docker, Alpine)
+#  make HARDEN=0     sans les protections mémoire du compilateur (vieux compilateurs)
 #  make TLS=1        ajoute HTTPS (module Rust tls/ basé sur rustls ; demande cargo)
 #  make install      installe dans $(PREFIX)/bin (Linux/macOS)
 #  make clean        supprime les fichiers générés
@@ -52,8 +53,35 @@ ifeq ($(DEBUG),1)
     endif
 endif
 
+# ---- Protections du compilateur et de l'éditeur de liens (actives par défaut) ----
+# Canaris de pile, fonctions de la libc vérifiées, adresses aléatoires (PIE), GOT en lecture seule.
+HARDEN ?= 1
+STATIC_FLAG = -static
+ifeq ($(HARDEN),1)
+ifneq ($(DEBUG),1)
+    FLITH_CFLAGS += -fstack-protector-strong
+    ifneq ($(OS),Windows_NT)
+        # _FORTIFY_SOURCE n'a d'effet (et ne compile sans avertissement) qu'avec optimisation.
+        ifneq ($(filter-out -O0,$(filter -O%,$(CFLAGS))),)
+            FLITH_CFLAGS += -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2
+        endif
+        # macOS produit déjà des exécutables PIE et ne connaît pas -z.
+        ifneq ($(shell uname -s),Darwin)
+            FLITH_CFLAGS  += -fPIE
+            FLITH_LDFLAGS += -Wl,-z,relro,-z,now
+            STATIC_FLAG    = -static-pie
+            ifneq ($(STATIC),1)
+                FLITH_LDFLAGS += -pie
+            endif
+        endif
+    else
+        FLITH_LDFLAGS += -Wl,--dynamicbase,--nxcompat,--high-entropy-va
+    endif
+endif
+endif
+
 ifeq ($(STATIC),1)
-    FLITH_LDFLAGS += -static
+    FLITH_LDFLAGS += $(STATIC_FLAG)
 endif
 
 # ---- HTTPS optionnel : bibliothèque statique Rust (tls/) liée au cœur C ----
@@ -85,8 +113,8 @@ else
     TLS_LIB      =
 endif
 
-# Changer d'avis (TLS=1 <-> sans TLS) doit refaire l'édition de liens de bin/flith.
-VARIANT_STAMP = build/.variant-tls$(TLS)
+# Changer d'options (TLS, DEBUG, STATIC, HARDEN) doit tout recompiler : on ne mélange pas les objets.
+VARIANT_STAMP = build/.variant-tls$(TLS)-debug$(DEBUG)-static$(STATIC)-harden$(HARDEN)
 $(shell mkdir -p build && [ -f $(VARIANT_STAMP) ] || { rm -f build/.variant-tls*; touch $(VARIANT_STAMP); })
 
 TARGET      = $(BIN_DIR)/flith$(EXE)
@@ -100,7 +128,7 @@ $(TARGET): $(OBJS) $(RES_OBJ) $(TLS_LIB) $(VARIANT_STAMP)
 	@mkdir -p $(BIN_DIR)
 	$(CC) $(CFLAGS) $(FLITH_CFLAGS) -o $@ $(OBJS) $(RES_OBJ) $(LDFLAGS) $(FLITH_LDFLAGS) $(LIBS)
 
-$(OBJ_DIR)/%.o: src/%.c
+$(OBJ_DIR)/%.o: src/%.c $(VARIANT_STAMP)
 	@mkdir -p $(OBJ_DIR)
 	$(CC) $(CFLAGS) $(FLITH_CFLAGS) -c $< -o $@
 
@@ -113,7 +141,7 @@ $(TLS_LIB): tls/Cargo.toml tls/Cargo.lock tls/src/lib.rs
 	cd tls && $(CARGO) build --release --locked $(if $(RUST_TARGET),--target $(RUST_TARGET))
 	@touch $@
 
-$(OBJ_DIR)/unit_tests.o: tests/unit_tests.c
+$(OBJ_DIR)/unit_tests.o: tests/unit_tests.c $(VARIANT_STAMP)
 	@mkdir -p $(OBJ_DIR)
 	$(CC) $(CFLAGS) $(FLITH_CFLAGS) -c $< -o $@
 
