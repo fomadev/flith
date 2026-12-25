@@ -11,9 +11,10 @@
 > [breaking changes](CHANGELOG.md).
 
 **FLith** is a lightweight, fast and secure web server written in **standard C11**,
-with **no external dependencies**. A single small executable (≈ 300 KB) is all
-you need to publish a website, develop locally with automatic browser reload,
-or put an application (Node.js, Python, Go...) behind a reverse proxy.
+with **no external dependencies**. A single small executable, or a Docker image
+you download in 115 KB, is all you need to publish a website, develop
+locally with automatic browser reload, or put an application (Node.js,
+Python, Go...) behind a reverse proxy.
 
 It works the same way on **Windows**, **Linux** and **macOS**.
 
@@ -33,7 +34,7 @@ flith start
 
 | | |
 |---|---|
-| **Tiny** | ≈ 300 KB, a few MB of RAM, ≈ 360 KB Docker image |
+| **Tiny** | 115 KB Docker image to download (≈ 360 KB unpacked), about 9 MB of RAM at rest |
 | **Zero dependencies** | No OpenSSL, no zlib, no runtime: only the system C library |
 | **Optional HTTPS** | `make TLS=1`: TLS 1.2/1.3 through a small Rust module (rustls), HTTP → HTTPS redirect, HSTS |
 | **Fast** | Thread pool, keep-alive, in-memory cache, gzip, `sendfile()` |
@@ -85,7 +86,7 @@ make TLS=1 test
 ### Docker
 
 Ready-made image on [Docker Hub](https://hub.docker.com/r/fomadev0/flith)
-(`linux/amd64` and `linux/arm64`, ≈ 360 KB):
+(115 KB to download on `linux/amd64`, 129 KB on `linux/arm64`):
 
 ```bash
 docker run -p 8090:8090 -v "$PWD/public:/srv/public:ro" fomadev0/flith
