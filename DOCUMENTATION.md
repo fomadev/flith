@@ -1389,7 +1389,7 @@ The official image is published on Docker Hub as **`fomadev0/flith`**, for
 | Tag | Content | When to use it |
 |-----|---------|----------------|
 | `fomadev0/flith:2.0.0` | Exactly version 2.0.0, never changes | Production: you decide when to update |
-| `fomadev0/flith:1.0` | Latest 1.0.x (bug fixes) | Production with automatic fixes |
+| `fomadev0/flith:2.0` | Latest 2.0.x (bug fixes) | Production with automatic fixes |
 | `fomadev0/flith:latest` | Latest stable version | Trying it out |
 
 ```bash
