@@ -3,7 +3,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-#include "lith_crypto.h"
+#include "flith_crypto.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -35,7 +35,7 @@ static void sha1_block(uint32_t h[5], const unsigned char *p) {
     h[0] += a; h[1] += b; h[2] += c; h[3] += d; h[4] += e;
 }
 
-void lith_sha1(const void *data, size_t len, unsigned char out[20]) {
+void flith_sha1(const void *data, size_t len, unsigned char out[20]) {
     uint32_t h[5] = { 0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0 };
     const unsigned char *p = (const unsigned char *)data;
     size_t remaining = len;
@@ -68,7 +68,7 @@ void lith_sha1(const void *data, size_t len, unsigned char out[20]) {
 
 static const char B64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-size_t lith_base64_encode(const unsigned char *src, size_t len, char *dst, size_t dst_size) {
+size_t flith_base64_encode(const unsigned char *src, size_t len, char *dst, size_t dst_size) {
     size_t need = ((len + 2) / 3) * 4;
     if (dst_size < need + 1) return 0;
     size_t o = 0;
@@ -94,7 +94,7 @@ static int b64_val(char c) {
     return -1;
 }
 
-long lith_base64_decode(const char *src, unsigned char *dst, size_t dst_size) {
+long flith_base64_decode(const char *src, unsigned char *dst, size_t dst_size) {
     size_t len = strlen(src);
     while (len > 0 && (src[len - 1] == ' ' || src[len - 1] == '\t')) len--;
     if (len % 4 != 0) return -1;
@@ -125,7 +125,7 @@ long lith_base64_decode(const char *src, unsigned char *dst, size_t dst_size) {
     return (long)o;
 }
 
-bool lith_secure_equals(const char *a, const char *b) {
+bool flith_secure_equals(const char *a, const char *b) {
     size_t la = strlen(a), lb = strlen(b);
     size_t n = la > lb ? la : lb;
     unsigned char diff = (unsigned char)(la != lb);
@@ -152,7 +152,7 @@ static void crc_init(void) {
     }
 }
 
-uint32_t lith_crc32(uint32_t crc, const void *data, size_t len) {
+uint32_t flith_crc32(uint32_t crc, const void *data, size_t len) {
     pthread_once(&g_crc_once, crc_init);
     const unsigned char *p = (const unsigned char *)data;
     crc = ~crc;
@@ -234,7 +234,7 @@ static inline uint32_t hash3(const unsigned char *p) {
     return (v * 2654435761u) >> (32 - HASH_BITS);
 }
 
-unsigned char *lith_gzip(const unsigned char *in, size_t len, size_t *out_len) {
+unsigned char *flith_gzip(const unsigned char *in, size_t len, size_t *out_len) {
     /* Pire cas : 9 bits par octet en littéral + en-têtes. */
     size_t cap = len + len / 8 + 64;
     unsigned char *out = (unsigned char *)malloc(cap);
@@ -302,7 +302,7 @@ unsigned char *lith_gzip(const unsigned char *in, size_t len, size_t *out_len) {
     put_litlen(&w, 256);                    /* fin de bloc */
     if (w.nbits > 0) bw_put(&w, 0, 8 - w.nbits);
 
-    uint32_t crc = lith_crc32(0, in, len);
+    uint32_t crc = flith_crc32(0, in, len);
     uint32_t isize = (uint32_t)len;
     for (int k = 0; k < 4; k++) out[w.len++] = (unsigned char)(crc >> (8 * k));
     for (int k = 0; k < 4; k++) out[w.len++] = (unsigned char)(isize >> (8 * k));

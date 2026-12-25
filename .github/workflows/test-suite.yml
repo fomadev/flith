@@ -35,7 +35,7 @@ jobs:
           make clean
           make DEBUG=1
           make test DEBUG=1
-          LITH_TEST_PORT=18190 bash tests/integration.sh
+          FLITH_TEST_PORT=18190 bash tests/integration.sh
 
       - name: Cache du module HTTPS (Rust)
         uses: actions/cache@v4
@@ -50,14 +50,14 @@ jobs:
           make clean
           make TLS=1 CFLAGS="-O2 -Werror"
           make TLS=1 test
-          LITH_TEST_PORT=18290 make TLS=1 integration
+          FLITH_TEST_PORT=18290 make TLS=1 integration
 
       - name: HTTPS avec AddressSanitizer / UBSan
         run: |
           make clean
           make TLS=1 DEBUG=1
           make TLS=1 DEBUG=1 test
-          LITH_TEST_PORT=18390 bash tests/integration.sh
+          FLITH_TEST_PORT=18390 bash tests/integration.sh
 
   macos:
     name: macOS (unitaires + intégration)
@@ -96,7 +96,7 @@ jobs:
         run: |
           make TLS=1 CFLAGS="-O2 -Werror"
           make TLS=1 test
-          LITH_TEST_PORT=18290 make TLS=1 integration
+          FLITH_TEST_PORT=18290 make TLS=1 integration
 
   docker:
     name: Image Docker
@@ -104,12 +104,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Construction de l'image
-        run: docker build -t lith:ci .
+        run: docker build -t flith:ci .
       - name: Démarrage et vérification
         run: |
-          docker run -d --name lith -p 8090:8090 lith:ci
-          for i in $(seq 1 20); do curl -fs http://127.0.0.1:8090/__lith/health && break; sleep 0.5; done
-          curl -fs http://127.0.0.1:8090/ | grep -qi "LITH"
-          docker exec lith /lith health
-          docker image ls lith:ci
-          docker rm -f lith
+          docker run -d --name flith -p 8090:8090 flith:ci
+          for i in $(seq 1 20); do curl -fs http://127.0.0.1:8090/__flith/health && break; sleep 0.5; done
+          curl -fs http://127.0.0.1:8090/ | grep -qi "FLith"
+          docker exec flith /flith health
+          docker image ls flith:ci
+          docker rm -f flith

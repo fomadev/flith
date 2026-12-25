@@ -1,7 +1,7 @@
 # ==============================================================================
-#  LITH 1.0.0 - Makefile multiplateforme (Linux, macOS, Windows/MinGW)
+#  FLith 2.0.0 - Makefile multiplateforme (Linux, macOS, Windows/MinGW)
 #
-#  make              compile bin/lith (ou bin/lith.exe)
+#  make              compile bin/flith (ou bin/flith.exe)
 #  make test         compile et lance les tests unitaires
 #  make integration  lance les tests d'intégration (bash + curl)
 #  make DEBUG=1      compilation de débogage (+ sanitizers hors Windows)
@@ -23,8 +23,8 @@ OBJ_DIR   = build
 # CFLAGS / LDFLAGS restent libres pour l'utilisateur (make CFLAGS="-O3 -march=native").
 CFLAGS   ?= -O2
 LDFLAGS  ?=
-LITH_CFLAGS  = -std=c11 -Wall -Wextra -pthread -MMD -MP -Iinclude
-LITH_LDFLAGS =
+FLITH_CFLAGS  = -std=c11 -Wall -Wextra -pthread -MMD -MP -Iinclude
+FLITH_LDFLAGS =
 LIBS      = -pthread
 
 SRCS      = $(wildcard src/*.c)
@@ -34,26 +34,26 @@ DEPS      = $(OBJS:.o=.d)
 
 ifeq ($(OS),Windows_NT)
     EXE       = .exe
-    LITH_CFLAGS += -D_WIN32_WINNT=0x0601 -D__USE_MINGW_ANSI_STDIO=1
+    FLITH_CFLAGS += -D_WIN32_WINNT=0x0601 -D__USE_MINGW_ANSI_STDIO=1
     LIBS     += -lws2_32
     WINDRES  ?= windres
     RES_OBJ   = $(OBJ_DIR)/resources.res
 else
     EXE       =
-    LITH_CFLAGS += -D_GNU_SOURCE
+    FLITH_CFLAGS += -D_GNU_SOURCE
     RES_OBJ   =
 endif
 
 ifeq ($(DEBUG),1)
-    LITH_CFLAGS += -O0 -g
+    FLITH_CFLAGS += -O0 -g
     ifneq ($(OS),Windows_NT)
-        LITH_CFLAGS  += -fsanitize=address,undefined -fno-omit-frame-pointer
-        LITH_LDFLAGS += -fsanitize=address,undefined
+        FLITH_CFLAGS  += -fsanitize=address,undefined -fno-omit-frame-pointer
+        FLITH_LDFLAGS += -fsanitize=address,undefined
     endif
 endif
 
 ifeq ($(STATIC),1)
-    LITH_LDFLAGS += -static
+    FLITH_LDFLAGS += -static
 endif
 
 # ---- HTTPS optionnel : bibliothèque statique Rust (tls/) liée au cœur C ----
@@ -74,22 +74,22 @@ ifeq ($(TLS),1)
     # La bibliothèque standard Rust embarque ses symboles de débogage (~3,5 Mo) : on les retire.
     ifneq ($(DEBUG),1)
         TLS_STRIP    ?= -Wl,--gc-sections -s
-        LITH_LDFLAGS += $(TLS_STRIP)
+        FLITH_LDFLAGS += $(TLS_STRIP)
     endif
     RUST_TARGET_DIR = tls/target/$(if $(RUST_TARGET),$(RUST_TARGET)/)release
-    TLS_LIB      = $(RUST_TARGET_DIR)/liblith_tls.a
+    TLS_LIB      = $(RUST_TARGET_DIR)/libflith_tls.a
     OBJ_DIR      = build/tls
-    LITH_CFLAGS += -DLITH_TLS=1 -Itls
+    FLITH_CFLAGS += -DFLITH_TLS=1 -Itls
     LIBS        := $(TLS_LIB) $(TLS_SYS_LIBS) $(LIBS)
 else
     TLS_LIB      =
 endif
 
-# Changer d'avis (TLS=1 <-> sans TLS) doit refaire l'édition de liens de bin/lith.
+# Changer d'avis (TLS=1 <-> sans TLS) doit refaire l'édition de liens de bin/flith.
 VARIANT_STAMP = build/.variant-tls$(TLS)
 $(shell mkdir -p build && [ -f $(VARIANT_STAMP) ] || { rm -f build/.variant-tls*; touch $(VARIANT_STAMP); })
 
-TARGET      = $(BIN_DIR)/lith$(EXE)
+TARGET      = $(BIN_DIR)/flith$(EXE)
 TEST_TARGET = $(BIN_DIR)/unit_tests$(EXE)
 
 .PHONY: all test integration install uninstall clean distclean
@@ -98,11 +98,11 @@ all: $(TARGET)
 
 $(TARGET): $(OBJS) $(RES_OBJ) $(TLS_LIB) $(VARIANT_STAMP)
 	@mkdir -p $(BIN_DIR)
-	$(CC) $(CFLAGS) $(LITH_CFLAGS) -o $@ $(OBJS) $(RES_OBJ) $(LDFLAGS) $(LITH_LDFLAGS) $(LIBS)
+	$(CC) $(CFLAGS) $(FLITH_CFLAGS) -o $@ $(OBJS) $(RES_OBJ) $(LDFLAGS) $(FLITH_LDFLAGS) $(LIBS)
 
 $(OBJ_DIR)/%.o: src/%.c
 	@mkdir -p $(OBJ_DIR)
-	$(CC) $(CFLAGS) $(LITH_CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) $(FLITH_CFLAGS) -c $< -o $@
 
 $(OBJ_DIR)/resources.res: resources.rc app_icon.ico
 	@mkdir -p $(OBJ_DIR)
@@ -115,11 +115,11 @@ $(TLS_LIB): tls/Cargo.toml tls/Cargo.lock tls/src/lib.rs
 
 $(OBJ_DIR)/unit_tests.o: tests/unit_tests.c
 	@mkdir -p $(OBJ_DIR)
-	$(CC) $(CFLAGS) $(LITH_CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) $(FLITH_CFLAGS) -c $< -o $@
 
 $(TEST_TARGET): $(LIB_OBJS) $(OBJ_DIR)/unit_tests.o $(TLS_LIB) $(VARIANT_STAMP)
 	@mkdir -p $(BIN_DIR)
-	$(CC) $(CFLAGS) $(LITH_CFLAGS) -o $@ $(LIB_OBJS) $(OBJ_DIR)/unit_tests.o $(LDFLAGS) $(LITH_LDFLAGS) $(LIBS)
+	$(CC) $(CFLAGS) $(FLITH_CFLAGS) -o $@ $(LIB_OBJS) $(OBJ_DIR)/unit_tests.o $(LDFLAGS) $(FLITH_LDFLAGS) $(LIBS)
 
 test: $(TEST_TARGET)
 	./$(TEST_TARGET)
@@ -129,10 +129,10 @@ integration: $(TARGET)
 
 install: $(TARGET)
 	install -d $(DESTDIR)$(PREFIX)/bin
-	install -m 755 $(TARGET) $(DESTDIR)$(PREFIX)/bin/lith
+	install -m 755 $(TARGET) $(DESTDIR)$(PREFIX)/bin/flith
 
 uninstall:
-	rm -f $(DESTDIR)$(PREFIX)/bin/lith
+	rm -f $(DESTDIR)$(PREFIX)/bin/flith
 
 clean:
 	rm -rf build $(BIN_DIR)

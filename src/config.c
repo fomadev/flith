@@ -13,9 +13,9 @@
 #include <ctype.h>
 #include <errno.h>
 
-LithConfig g_config;
+FlithConfig g_config;
 
-void config_set_defaults(LithConfig *cfg) {
+void config_set_defaults(FlithConfig *cfg) {
     memset(cfg, 0, sizeof(*cfg));
     snprintf(cfg->host, sizeof(cfg->host), "0.0.0.0");
     cfg->port = 8090;
@@ -50,7 +50,7 @@ void config_set_defaults(LithConfig *cfg) {
 
     cfg->log_level = LOG_INFO;
     cfg->access_log = true;
-    snprintf(cfg->pid_file, sizeof(cfg->pid_file), "lith.pid");
+    snprintf(cfg->pid_file, sizeof(cfg->pid_file), "flith.pid");
 }
 
 /* ---------------------------------------------------------------------- */
@@ -166,7 +166,7 @@ static bool normalize_prefix(const char *in, char *out, size_t size) {
     return true;
 }
 
-static bool parse_proxy(LithConfig *cfg, char *value, char *err, size_t err_size) {
+static bool parse_proxy(FlithConfig *cfg, char *value, char *err, size_t err_size) {
     if (cfg->proxy_count >= MAX_PROXY_ROUTES) {
         snprintf(err, err_size, "trop de règles PROXY (maximum %d)", MAX_PROXY_ROUTES);
         return false;
@@ -197,7 +197,7 @@ static bool parse_proxy(LithConfig *cfg, char *value, char *err, size_t err_size
     return true;
 }
 
-static bool parse_auth(LithConfig *cfg, char *value, char *err, size_t err_size) {
+static bool parse_auth(FlithConfig *cfg, char *value, char *err, size_t err_size) {
     if (cfg->auth_count >= MAX_AUTH_RULES) {
         snprintf(err, err_size, "trop de règles AUTH (maximum %d)", MAX_AUTH_RULES);
         return false;
@@ -223,7 +223,7 @@ static bool parse_auth(LithConfig *cfg, char *value, char *err, size_t err_size)
 
 #define BAD(...) do { snprintf(err, err_size, __VA_ARGS__); return false; } while (0)
 
-bool config_apply(LithConfig *cfg, const char *key, const char *value_in, char *err, size_t err_size) {
+bool config_apply(FlithConfig *cfg, const char *key, const char *value_in, char *err, size_t err_size) {
     char value[1024];
     if (!copy_str(value, sizeof(value), value_in)) BAD("valeur trop longue pour %s", key);
     /* Réseau */
@@ -316,7 +316,7 @@ bool config_apply(LithConfig *cfg, const char *key, const char *value_in, char *
     }
     /* Journaux */
     else if (!strcasecmp(key, "LOG_LEVEL")) {
-        if (!lith_log_level_parse(value, &cfg->log_level)) BAD("LOG_LEVEL attend debug, info, warn ou error");
+        if (!flith_log_level_parse(value, &cfg->log_level)) BAD("LOG_LEVEL attend debug, info, warn ou error");
     } else if (!strcasecmp(key, "LOG_FILE")) {
         if (!copy_str(cfg->log_file, sizeof(cfg->log_file), value)) BAD("LOG_FILE trop long");
     } else if (!strcasecmp(key, "ACCESS_LOG")) {
@@ -329,8 +329,8 @@ bool config_apply(LithConfig *cfg, const char *key, const char *value_in, char *
     return true;
 }
 
-int config_load(const char *path, LithConfig *cfg) {
-    FILE *f = lith_fopen(path, "r");
+int config_load(const char *path, FlithConfig *cfg) {
+    FILE *f = flith_fopen(path, "r");
     if (!f) return 1;
 
     char line[2048];
@@ -346,7 +346,7 @@ int config_load(const char *path, LithConfig *cfg) {
 
         char *eq = strchr(p, '=');
         if (!eq) {
-            lith_log(LOG_ERROR, "%s:%d : ligne ignorée, '=' manquant", path, line_no);
+            flith_log(LOG_ERROR, "%s:%d : ligne ignorée, '=' manquant", path, line_no);
             errors++;
             continue;
         }
@@ -362,7 +362,7 @@ int config_load(const char *path, LithConfig *cfg) {
 
         char err[256];
         if (!config_apply(cfg, key, value, err, sizeof(err))) {
-            lith_log(LOG_ERROR, "%s:%d : %s", path, line_no, err);
+            flith_log(LOG_ERROR, "%s:%d : %s", path, line_no, err);
             errors++;
         }
     }
@@ -370,49 +370,49 @@ int config_load(const char *path, LithConfig *cfg) {
     return errors ? -1 : 0;
 }
 
-int config_validate(LithConfig *cfg) {
+int config_validate(FlithConfig *cfg) {
     int errors = 0;
-    lith_stat_t st;
-    if (lith_stat(cfg->public_dir, &st) != 0 || !st.is_dir) {
-        lith_log(LOG_ERROR, "Le dossier public '%s' est introuvable. Créez-le ou corrigez PUBLIC_DIR (astuce : `lith init`).", cfg->public_dir);
+    flith_stat_t st;
+    if (flith_stat(cfg->public_dir, &st) != 0 || !st.is_dir) {
+        flith_log(LOG_ERROR, "Le dossier public '%s' est introuvable. Créez-le ou corrigez PUBLIC_DIR (astuce : `flith init`).", cfg->public_dir);
         errors++;
     }
     if (cfg->tls_port > 0) {
         char err[512];
         if (!tls_compiled()) {
-            lith_log(LOG_ERROR, "TLS_PORT=%d : cet exécutable a été compilé sans HTTPS. Recompilez avec `make TLS=1`.", cfg->tls_port);
+            flith_log(LOG_ERROR, "TLS_PORT=%d : cet exécutable a été compilé sans HTTPS. Recompilez avec `make TLS=1`.", cfg->tls_port);
             errors++;
         } else if (!cfg->tls_cert[0] || !cfg->tls_key[0]) {
-            lith_log(LOG_ERROR, "TLS_PORT=%d : indiquez le certificat (TLS_CERT) et la clé privée (TLS_KEY).", cfg->tls_port);
+            flith_log(LOG_ERROR, "TLS_PORT=%d : indiquez le certificat (TLS_CERT) et la clé privée (TLS_KEY).", cfg->tls_port);
             errors++;
         } else if (!tls_check_files(cfg->tls_cert, cfg->tls_key, err, sizeof(err))) {
-            lith_log(LOG_ERROR, "HTTPS : %s", err);
+            flith_log(LOG_ERROR, "HTTPS : %s", err);
             errors++;
         }
         if (cfg->tls_port == cfg->port) {
-            lith_log(LOG_ERROR, "PORT et TLS_PORT doivent être différents (%d)", cfg->port);
+            flith_log(LOG_ERROR, "PORT et TLS_PORT doivent être différents (%d)", cfg->port);
             errors++;
         }
     } else if (cfg->tls_redirect) {
-        lith_log(LOG_WARN, "TLS_REDIRECT ignoré : HTTPS n'est pas activé (TLS_PORT=0).");
+        flith_log(LOG_WARN, "TLS_REDIRECT ignoré : HTTPS n'est pas activé (TLS_PORT=0).");
         cfg->tls_redirect = false;
     }
     if (cfg->cache_file_max > cfg->cache_max_size) cfg->cache_file_max = cfg->cache_max_size;
     if (cfg->rate_limit > 0 && cfg->rate_burst < cfg->rate_limit) cfg->rate_burst = cfg->rate_limit * 2;
     for (int i = 0; i < cfg->proxy_count; i++) {
-        if (strncmp(cfg->proxies[i].prefix, "/__lith", 7) == 0) {
-            lith_log(LOG_ERROR, "Le préfixe PROXY %s est réservé à LITH", cfg->proxies[i].prefix);
+        if (strncmp(cfg->proxies[i].prefix, "/__flith", 8) == 0) {
+            flith_log(LOG_ERROR, "Le préfixe PROXY %s est réservé à FLith", cfg->proxies[i].prefix);
             errors++;
         }
     }
     if (cfg->live_reload && cfg->use_cache) {
-        lith_log(LOG_DEBUG, "LIVE_RELOAD actif : les pages HTML ne passent pas par le cache.");
+        flith_log(LOG_DEBUG, "LIVE_RELOAD actif : les pages HTML ne passent pas par le cache.");
     }
     return errors;
 }
 
-void config_print(const LithConfig *c) {
-    printf("Configuration effective de LITH %s\n", LITH_VERSION);
+void config_print(const FlithConfig *c) {
+    printf("Configuration effective de FLith %s\n", FLITH_VERSION);
     printf("  HOST                  = %s\n", c->host);
     printf("  PORT                  = %d\n", c->port);
     printf("  THREADS               = %d%s\n", c->threads, c->threads == 0 ? " (auto)" : "");
@@ -458,15 +458,15 @@ void config_print(const LithConfig *c) {
     printf("  LIVE_RELOAD           = %d\n", c->live_reload);
     printf("  STATUS                = %d\n", c->status_enabled);
     printf("  STATUS_AUTH           = %s\n", c->status_auth[0] ? "(défini)" : "(aucun : accès local uniquement)");
-    printf("  LOG_LEVEL             = %s\n", lith_log_level_name(c->log_level));
+    printf("  LOG_LEVEL             = %s\n", flith_log_level_name(c->log_level));
     printf("  LOG_FILE              = %s\n", c->log_file[0] ? c->log_file : "(console)");
     printf("  ACCESS_LOG            = %d\n", c->access_log);
     printf("  PID_FILE              = %s\n", c->pid_file);
 }
 
-const char *LITH_DEFAULT_CONF =
+const char *FLITH_DEFAULT_CONF =
 "# ==============================================================\n"
-"#  LITH 1.0.0 - Fichier de configuration\n"
+"#  FLith 2.0.0 - Fichier de configuration\n"
 "#  Format : CLE=VALEUR  (une par ligne, '#' = commentaire)\n"
 "#  Toutes les clés sont optionnelles : la valeur par défaut est\n"
 "#  indiquée en commentaire. Voir DOCUMENTATION.md, chapitre 5.\n"
@@ -492,7 +492,7 @@ const char *LITH_DEFAULT_CONF =
 "# Certificat (chaîne complète, PEM) et clé privée (PEM)\n"
 "# TLS_CERT=certs/fullchain.pem\n"
 "# TLS_KEY=certs/privkey.pem\n"
-"# Rediriger le port HTTP vers HTTPS (sauf /__lith/health et /.well-known/acme-challenge/)\n"
+"# Rediriger le port HTTP vers HTTPS (sauf /__flith/health et /.well-known/acme-challenge/)\n"
 "# TLS_REDIRECT=1\n"
 "# Strict-Transport-Security : durée en secondes (0 = non envoyé)\n"
 "# HSTS=31536000\n"
@@ -540,7 +540,7 @@ const char *LITH_DEFAULT_CONF =
 "# --- Développement & supervision -------------------------------\n"
 "# Recharger automatiquement le navigateur quand un fichier change\n"
 "LIVE_RELOAD=0\n"
-"# Pages /__lith/status et /__lith/metrics (accès local uniquement sans STATUS_AUTH)\n"
+"# Pages /__flith/status et /__flith/metrics (accès local uniquement sans STATUS_AUTH)\n"
 "STATUS=1\n"
 "# STATUS_AUTH=admin:changez-moi\n"
 "\n"
@@ -548,8 +548,8 @@ const char *LITH_DEFAULT_CONF =
 "# Niveau : debug, info, warn, error\n"
 "LOG_LEVEL=info\n"
 "# Fichier de journal (vide = console)\n"
-"# LOG_FILE=lith.log\n"
+"# LOG_FILE=flith.log\n"
 "# Une ligne par requête reçue\n"
 "ACCESS_LOG=1\n"
 "# Fichier PID du mode démon (Linux/macOS)\n"
-"PID_FILE=lith.pid\n";
+"PID_FILE=flith.pid\n";

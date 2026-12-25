@@ -35,7 +35,7 @@ static bool status_has_body(int status) {
     return !(status < 200 || status == 204 || status == 304);
 }
 
-int resp_send_head(LithConn *c, int status, const RespHeaders *extra, long long content_length) {
+int resp_send_head(FlithConn *c, int status, const RespHeaders *extra, long long content_length) {
     if (c->headers_sent) return -1;
     c->status = status;
     c->headers_sent = true;
@@ -58,7 +58,7 @@ int resp_send_head(LithConn *c, int status, const RespHeaders *extra, long long 
     } while (0)
 
     APPEND("HTTP/1.1 %d %s\r\n", status, http_status_text(status));
-    APPEND("Server: %s\r\nDate: %s\r\n", LITH_SERVER_NAME, date);
+    APPEND("Server: %s\r\nDate: %s\r\n", FLITH_SERVER_NAME, date);
     if (content_length >= 0 && status_has_body(status))
         APPEND("Content-Length: %lld\r\n", content_length);
     if (extra && extra->len) APPEND("%s", extra->buf);
@@ -84,13 +84,13 @@ int resp_send_head(LithConn *c, int status, const RespHeaders *extra, long long 
     APPEND("\r\n");
 #undef APPEND
 
-    return lith_stream_send_all(&c->io, head, len);
+    return flith_stream_send_all(&c->io, head, len);
 }
 
-int resp_send_body(LithConn *c, const void *data, size_t len) {
+int resp_send_body(FlithConn *c, const void *data, size_t len) {
     if (c->req && c->req->is_head) return 0;
     if (len == 0) return 0;
-    if (lith_stream_send_all(&c->io, data, len) != 0) {
+    if (flith_stream_send_all(&c->io, data, len) != 0) {
         c->force_close = true;
         c->keep_alive = false;
         return -1;
@@ -99,7 +99,7 @@ int resp_send_body(LithConn *c, const void *data, size_t len) {
     return 0;
 }
 
-int resp_send(LithConn *c, int status, const char *content_type, const void *body, size_t len, const RespHeaders *extra) {
+int resp_send(FlithConn *c, int status, const char *content_type, const void *body, size_t len, const RespHeaders *extra) {
     RespHeaders h;
     resp_init(&h);
     if (content_type) resp_add(&h, "Content-Type", "%s", content_type);
@@ -139,11 +139,11 @@ static const char *error_description(int status) {
 
 /* Page d'erreur personnalisée : public/<code>.html si elle existe. */
 static char *load_custom_page(int status, size_t *len) {
-    char path[LITH_PATH_MAX + 16];
+    char path[FLITH_PATH_MAX + 16];
     snprintf(path, sizeof(path), "%s/%d.html", g_config.public_dir, status);
-    lith_stat_t st;
-    if (lith_stat(path, &st) != 0 || !st.is_file || st.size > 256 * 1024) return NULL;
-    FILE *f = lith_fopen(path, "rb");
+    flith_stat_t st;
+    if (flith_stat(path, &st) != 0 || !st.is_file || st.size > 256 * 1024) return NULL;
+    FILE *f = flith_fopen(path, "rb");
     if (!f) return NULL;
     char *buf = (char *)malloc((size_t)st.size + 1);
     if (!buf) { fclose(f); return NULL; }
@@ -153,7 +153,7 @@ static char *load_custom_page(int status, size_t *len) {
     return buf;
 }
 
-void resp_error_ex(LithConn *c, int status, const char *detail, const RespHeaders *extra) {
+void resp_error_ex(FlithConn *c, int status, const char *detail, const RespHeaders *extra) {
     if (c->headers_sent) {
         c->force_close = true;
         return;
@@ -186,12 +186,12 @@ void resp_error_ex(LithConn *c, int status, const char *detail, const RespHeader
         ".footer{font-size:.8rem;color:#64748b;border-top:1px solid #334155;padding-top:1rem}\n"
         "</style>\n</head>\n<body>\n<div class=\"card\">\n<h1>%d</h1>\n<h2>%s</h2>\n<p>%s</p>\n"
         "<div class=\"footer\">%s</div>\n</div>\n</body>\n</html>\n",
-        status, http_status_text(status), status, http_status_text(status), escaped, LITH_SERVER_NAME);
+        status, http_status_text(status), status, http_status_text(status), escaped, FLITH_SERVER_NAME);
     if (n < 0) n = 0;
     if ((size_t)n >= sizeof(html)) n = (int)sizeof(html) - 1;
     resp_send(c, status, "text/html; charset=utf-8", html, (size_t)n, extra);
 }
 
-void resp_error(LithConn *c, int status, const char *detail) {
+void resp_error(FlithConn *c, int status, const char *detail) {
     resp_error_ex(c, status, detail, NULL);
 }

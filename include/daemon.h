@@ -7,19 +7,19 @@
  * daemon.h — Mode arrière-plan (Linux/macOS) et fichier PID.
  */
 
-#ifndef LITH_DAEMON_H
-#define LITH_DAEMON_H
+#ifndef FLITH_DAEMON_H
+#define FLITH_DAEMON_H
 
 #include <stdbool.h>
 
 /* Détache le processus du terminal (double fork). Retourne 0 dans le processus démon. */
-int  lith_daemonize(void);
+int  flith_daemonize(void);
 
-bool lith_pidfile_write(const char *path);
-long lith_pidfile_read(const char *path);     /* -1 si absent ou invalide */
-void lith_pidfile_remove(const char *path);
+bool flith_pidfile_write(const char *path);
+long flith_pidfile_read(const char *path);     /* -1 si absent ou invalide */
+void flith_pidfile_remove(const char *path);
 
 /* Envoie SIGTERM au processus du fichier PID et attend son arrêt. Retourne 0 si arrêté. */
-int  lith_stop_daemon(const char *pid_path);
+int  flith_stop_daemon(const char *pid_path);
 
-#endif /* LITH_DAEMON_H */
+#endif /* FLITH_DAEMON_H */

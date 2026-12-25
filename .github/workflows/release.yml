@@ -16,7 +16,7 @@ on:
       - 'v*'
 
 env:
-  DOCKER_IMAGE: fomadev0/lith
+  DOCKER_IMAGE: fomadev0/flith
 
 jobs:
   binaries:
@@ -62,11 +62,11 @@ jobs:
         id: pkg
         shell: bash
         run: |
-          NAME="lith-${GITHUB_REF_NAME}-${{ matrix.name }}"
+          NAME="flith-${GITHUB_REF_NAME}-${{ matrix.name }}"
           mkdir -p "dist/$NAME/bin" "dist/$NAME/public"
-          cp bin/lith* "dist/$NAME/bin/" && rm -f "dist/$NAME/bin/unit_tests"*
+          cp bin/flith* "dist/$NAME/bin/" && rm -f "dist/$NAME/bin/unit_tests"*
           cp public/index.html "dist/$NAME/public/"
-          cp lith.conf README.md DOCUMENTATION.md CHANGELOG.md LICENSE "dist/$NAME/"
+          cp flith.conf README.md DOCUMENTATION.md CHANGELOG.md LICENSE "dist/$NAME/"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
 
       - name: Archive (Linux / macOS)
@@ -82,8 +82,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            lith-*.zip
-            lith-*.tar.gz
+            flith-*.zip
+            flith-*.tar.gz
           prerelease: ${{ contains(github.ref_name, '-') }}
           generate_release_notes: true
 
@@ -118,7 +118,7 @@ jobs:
           flavor: |
             latest=auto
           labels: |
-            org.opencontainers.image.title=LITH
+            org.opencontainers.image.title=FLith
             org.opencontainers.image.description=Tiny dependency-free web server: static files, reverse proxy, live reload.
 
       - name: Set up QEMU (arm64 emulation)
@@ -147,11 +147,11 @@ jobs:
       - name: Smoke test of the published image
         run: |
           IMAGE="${DOCKER_IMAGE}:${{ steps.meta.outputs.version }}"
-          docker run -d --name lith -p 8090:8090 "$IMAGE"
-          for _ in $(seq 1 20); do curl -fs http://127.0.0.1:8090/__lith/health && break; sleep 0.5; done
-          curl -fs http://127.0.0.1:8090/ | grep -qi "LITH"
-          docker exec lith /lith health
-          docker rm -f lith
+          docker run -d --name flith -p 8090:8090 "$IMAGE"
+          for _ in $(seq 1 20); do curl -fs http://127.0.0.1:8090/__flith/health && break; sleep 0.5; done
+          curl -fs http://127.0.0.1:8090/ | grep -qi "FLith"
+          docker exec flith /flith health
+          docker rm -f flith
 
   release-notes:
     name: Add Docker instructions to the release

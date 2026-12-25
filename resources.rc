@@ -14,8 +14,8 @@
 //  INFORMATIONS DE VERSION ET CONFIGURATION
 // ============================================================================
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION     1,0,0,0
-PRODUCTVERSION  1,0,0,0
+FILEVERSION     2,0,0,0
+PRODUCTVERSION  2,0,0,0
 FILEFLAGSMASK   VS_FFI_FILEFLAGSMASK
 FILEFLAGS       0x0L
 FILEOS          VOS__WINDOWS32
@@ -27,13 +27,13 @@ BEGIN
         BLOCK "040904b0" // Code langue : Anglais (États-Unis)
         BEGIN
             VALUE "CompanyName",      "FomaDev (Fordima Inc.)"
-            VALUE "FileDescription",  "LITH - Light HTTP Server"
-            VALUE "FileVersion",      "1.0.0"
-            VALUE "InternalName",     "lith"
+            VALUE "FileDescription",  "FLith - Light HTTP Server"
+            VALUE "FileVersion",      "2.0.0"
+            VALUE "InternalName",     "flith"
             VALUE "LegalCopyright",   "Copyright (c) 2026 Fordima Inc. Licensed under the Fordima Public License (FPL) v1.0."
-            VALUE "OriginalFilename", "lith.exe"
-            VALUE "ProductName",      "LITH Engine"
-            VALUE "ProductVersion",   "1.0.0"
+            VALUE "OriginalFilename", "flith.exe"
+            VALUE "ProductName",      "FLith Engine"
+            VALUE "ProductVersion",   "2.0.0"
         END
     END
     BLOCK "VarFileInfo"

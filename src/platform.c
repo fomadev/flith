@@ -30,7 +30,7 @@
  * Réseau
  * ========================================================================== */
 
-int lith_net_init(void) {
+int flith_net_init(void) {
 #ifdef _WIN32
     WSADATA wsa;
     return WSAStartup(MAKEWORD(2, 2), &wsa) == 0 ? 0 : -1;
@@ -40,14 +40,14 @@ int lith_net_init(void) {
 #endif
 }
 
-void lith_net_cleanup(void) {
+void flith_net_cleanup(void) {
 #ifdef _WIN32
     WSACleanup();
 #endif
 }
 
-void lith_socket_close(socket_t s) {
-    if (s == LITH_INVALID_SOCKET) return;
+void flith_socket_close(socket_t s) {
+    if (s == FLITH_INVALID_SOCKET) return;
 #ifdef _WIN32
     closesocket(s);
 #else
@@ -55,7 +55,7 @@ void lith_socket_close(socket_t s) {
 #endif
 }
 
-int lith_socket_set_recv_timeout(socket_t s, int ms) {
+int flith_socket_set_recv_timeout(socket_t s, int ms) {
 #ifdef _WIN32
     DWORD t = (DWORD)ms;
     return setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, (const char *)&t, sizeof(t));
@@ -67,7 +67,7 @@ int lith_socket_set_recv_timeout(socket_t s, int ms) {
 #endif
 }
 
-int lith_socket_set_send_timeout(socket_t s, int ms) {
+int flith_socket_set_send_timeout(socket_t s, int ms) {
 #ifdef _WIN32
     DWORD t = (DWORD)ms;
     return setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, (const char *)&t, sizeof(t));
@@ -79,7 +79,7 @@ int lith_socket_set_send_timeout(socket_t s, int ms) {
 #endif
 }
 
-int lith_send_all(socket_t s, const void *buf, size_t len) {
+int flith_send_all(socket_t s, const void *buf, size_t len) {
     const char *p = (const char *)buf;
     while (len > 0) {
         int chunk = len > (1u << 30) ? (1 << 30) : (int)len;
@@ -100,7 +100,7 @@ int lith_send_all(socket_t s, const void *buf, size_t len) {
     return 0;
 }
 
-long lith_recv(socket_t s, void *buf, size_t len) {
+long flith_recv(socket_t s, void *buf, size_t len) {
     int chunk = len > (1u << 30) ? (1 << 30) : (int)len;
 #ifdef _WIN32
     int n = recv(s, (char *)buf, chunk, 0);
@@ -114,7 +114,7 @@ long lith_recv(socket_t s, void *buf, size_t len) {
 #endif
 }
 
-bool lith_last_error_is_timeout(void) {
+bool flith_last_error_is_timeout(void) {
 #ifdef _WIN32
     return WSAGetLastError() == WSAETIMEDOUT;
 #else
@@ -122,7 +122,7 @@ bool lith_last_error_is_timeout(void) {
 #endif
 }
 
-void lith_set_last_error(bool timeout) {
+void flith_set_last_error(bool timeout) {
 #ifdef _WIN32
     WSASetLastError(timeout ? WSAETIMEDOUT : WSAECONNRESET);
 #else
@@ -142,7 +142,7 @@ static void set_nonblocking(socket_t s, bool on) {
 }
 
 /* Connexion TCP sortante avec délai maximum (utilisée par le proxy et les health checks). */
-int lith_connect_tcp(const char *host, const char *port, int timeout_ms, socket_t *out) {
+int flith_connect_tcp(const char *host, const char *port, int timeout_ms, socket_t *out) {
     struct addrinfo hints, *res = NULL, *ai;
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_UNSPEC;
@@ -152,7 +152,7 @@ int lith_connect_tcp(const char *host, const char *port, int timeout_ms, socket_
     int rc = -1;
     for (ai = res; ai; ai = ai->ai_next) {
         socket_t s = socket(ai->ai_family, ai->ai_socktype, ai->ai_protocol);
-        if (s == LITH_INVALID_SOCKET) continue;
+        if (s == FLITH_INVALID_SOCKET) continue;
 
         set_nonblocking(s, true);
         int r = connect(s, ai->ai_addr, (int)ai->ai_addrlen);
@@ -189,13 +189,13 @@ int lith_connect_tcp(const char *host, const char *port, int timeout_ms, socket_
                 }
             }
         }
-        lith_socket_close(s);
+        flith_socket_close(s);
     }
     freeaddrinfo(res);
     return rc;
 }
 
-bool lith_ip_is_loopback(const char *ip) {
+bool flith_ip_is_loopback(const char *ip) {
     if (!ip) return false;
     return strncmp(ip, "127.", 4) == 0 || strcmp(ip, "::1") == 0 ||
            strncmp(ip, "::ffff:127.", 11) == 0;
@@ -226,7 +226,7 @@ static char *wide_to_utf8(const wchar_t *w) {
 }
 #endif
 
-int lith_stat(const char *path, lith_stat_t *st) {
+int flith_stat(const char *path, flith_stat_t *st) {
     memset(st, 0, sizeof(*st));
 #ifdef _WIN32
     wchar_t *w = utf8_to_wide(path);
@@ -250,7 +250,7 @@ int lith_stat(const char *path, lith_stat_t *st) {
     return 0;
 }
 
-FILE *lith_fopen(const char *path, const char *mode) {
+FILE *flith_fopen(const char *path, const char *mode) {
 #ifdef _WIN32
     wchar_t *wp = utf8_to_wide(path);
     wchar_t *wm = utf8_to_wide(mode);
@@ -263,7 +263,7 @@ FILE *lith_fopen(const char *path, const char *mode) {
 #endif
 }
 
-int lith_fseek64(FILE *f, int64_t offset) {
+int flith_fseek64(FILE *f, int64_t offset) {
 #ifdef _WIN32
     return _fseeki64(f, offset, SEEK_SET);
 #else
@@ -271,7 +271,7 @@ int lith_fseek64(FILE *f, int64_t offset) {
 #endif
 }
 
-bool lith_mkdir(const char *path) {
+bool flith_mkdir(const char *path) {
 #ifdef _WIN32
     wchar_t *w = utf8_to_wide(path);
     if (!w) return false;
@@ -283,7 +283,7 @@ bool lith_mkdir(const char *path) {
 #endif
 }
 
-bool lith_path_is_absolute(const char *path) {
+bool flith_path_is_absolute(const char *path) {
     if (!path || !path[0]) return false;
 #ifdef _WIN32
     if (path[0] == '\\' || path[0] == '/') return true;
@@ -293,7 +293,7 @@ bool lith_path_is_absolute(const char *path) {
 #endif
 }
 
-int lith_getcwd(char *buf, size_t size) {
+int flith_getcwd(char *buf, size_t size) {
 #ifdef _WIN32
     return _getcwd(buf, (int)size) ? 0 : -1;
 #else
@@ -301,7 +301,7 @@ int lith_getcwd(char *buf, size_t size) {
 #endif
 }
 
-struct lith_dir {
+struct flith_dir {
 #ifdef _WIN32
     HANDLE handle;
     WIN32_FIND_DATAW data;
@@ -312,11 +312,11 @@ struct lith_dir {
 #endif
 };
 
-lith_dir_t *lith_dir_open(const char *path) {
-    lith_dir_t *d = (lith_dir_t *)calloc(1, sizeof(*d));
+flith_dir_t *flith_dir_open(const char *path) {
+    flith_dir_t *d = (flith_dir_t *)calloc(1, sizeof(*d));
     if (!d) return NULL;
 #ifdef _WIN32
-    char pattern[LITH_PATH_MAX];
+    char pattern[FLITH_PATH_MAX];
     snprintf(pattern, sizeof(pattern), "%s\\*", path);
     wchar_t *w = utf8_to_wide(pattern);
     if (!w) { free(d); return NULL; }
@@ -331,7 +331,7 @@ lith_dir_t *lith_dir_open(const char *path) {
     return d;
 }
 
-const char *lith_dir_next(lith_dir_t *d) {
+const char *flith_dir_next(flith_dir_t *d) {
     if (!d) return NULL;
 #ifdef _WIN32
     for (;;) {
@@ -355,7 +355,7 @@ const char *lith_dir_next(lith_dir_t *d) {
 #endif
 }
 
-void lith_dir_close(lith_dir_t *d) {
+void flith_dir_close(flith_dir_t *d) {
     if (!d) return;
 #ifdef _WIN32
     FindClose(d->handle);
@@ -370,7 +370,7 @@ void lith_dir_close(lith_dir_t *d) {
  * Temps
  * ========================================================================== */
 
-void lith_gmtime(time_t t, struct tm *out) {
+void flith_gmtime(time_t t, struct tm *out) {
 #ifdef _WIN32
     gmtime_s(out, &t);
 #else
@@ -378,7 +378,7 @@ void lith_gmtime(time_t t, struct tm *out) {
 #endif
 }
 
-void lith_localtime(time_t t, struct tm *out) {
+void flith_localtime(time_t t, struct tm *out) {
 #ifdef _WIN32
     localtime_s(out, &t);
 #else
@@ -386,7 +386,7 @@ void lith_localtime(time_t t, struct tm *out) {
 #endif
 }
 
-time_t lith_timegm(struct tm *tm) {
+time_t flith_timegm(struct tm *tm) {
 #ifdef _WIN32
     return _mkgmtime(tm);
 #else
@@ -394,7 +394,7 @@ time_t lith_timegm(struct tm *tm) {
 #endif
 }
 
-uint64_t lith_now_ms(void) {
+uint64_t flith_now_ms(void) {
 #ifdef _WIN32
     return (uint64_t)GetTickCount64();
 #else
@@ -404,7 +404,7 @@ uint64_t lith_now_ms(void) {
 #endif
 }
 
-void lith_sleep_ms(int ms) {
+void flith_sleep_ms(int ms) {
 #ifdef _WIN32
     Sleep((DWORD)ms);
 #else
@@ -419,7 +419,7 @@ void lith_sleep_ms(int ms) {
  * Système
  * ========================================================================== */
 
-int lith_cpu_count(void) {
+int flith_cpu_count(void) {
 #ifdef _WIN32
     SYSTEM_INFO si;
     GetSystemInfo(&si);
@@ -430,7 +430,7 @@ int lith_cpu_count(void) {
 #endif
 }
 
-uint64_t lith_rss_bytes(void) {
+uint64_t flith_rss_bytes(void) {
 #ifdef _WIN32
     PROCESS_MEMORY_COUNTERS pmc;
     if (K32GetProcessMemoryInfo(GetCurrentProcess(), &pmc, sizeof(pmc)))
@@ -455,7 +455,7 @@ uint64_t lith_rss_bytes(void) {
 #endif
 }
 
-long lith_getpid(void) {
+long flith_getpid(void) {
 #ifdef _WIN32
     return (long)GetCurrentProcessId();
 #else
@@ -463,7 +463,7 @@ long lith_getpid(void) {
 #endif
 }
 
-bool lith_stdout_is_tty(void) {
+bool flith_stdout_is_tty(void) {
 #ifdef _WIN32
     return _isatty(_fileno(stdout)) != 0;
 #else

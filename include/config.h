@@ -4,18 +4,18 @@
  */
 
 /*
- * config.h — Configuration du serveur (fichier lith.conf + options CLI).
+ * config.h — Configuration du serveur (fichier flith.conf + options CLI).
  */
 
-#ifndef LITH_CONFIG_H
-#define LITH_CONFIG_H
+#ifndef FLITH_CONFIG_H
+#define FLITH_CONFIG_H
 
 #include <stdbool.h>
 #include "logger.h"
 #include "platform.h"
 
-#define LITH_VERSION      "1.0.0"
-#define LITH_SERVER_NAME  "LITH/" LITH_VERSION
+#define FLITH_VERSION      "2.0.0"
+#define FLITH_SERVER_NAME  "FLith/" FLITH_VERSION
 
 #define MAX_PROXY_ROUTES    16
 #define MAX_PROXY_BACKENDS  8
@@ -50,13 +50,13 @@ typedef struct {
 
     /* --- HTTPS (make TLS=1) --- */
     int  tls_port;                   /* 0 = HTTPS désactivé */
-    char tls_cert[LITH_PATH_MAX];    /* chaîne de certificats PEM */
-    char tls_key[LITH_PATH_MAX];     /* clé privée PEM */
+    char tls_cert[FLITH_PATH_MAX];    /* chaîne de certificats PEM */
+    char tls_key[FLITH_PATH_MAX];     /* clé privée PEM */
     bool tls_redirect;               /* le port HTTP redirige vers HTTPS */
     int  hsts;                       /* max-age de Strict-Transport-Security (0 = non envoyé) */
 
     /* --- Fichiers --- */
-    char public_dir[LITH_PATH_MAX];
+    char public_dir[FLITH_PATH_MAX];
     char index_file[128];
     bool auto_index;
     bool spa_fallback;
@@ -91,33 +91,33 @@ typedef struct {
 
     /* --- Journaux & processus --- */
     LogLevel log_level;
-    char log_file[LITH_PATH_MAX];
+    char log_file[FLITH_PATH_MAX];
     bool access_log;
-    char pid_file[LITH_PATH_MAX];
-} LithConfig;
+    char pid_file[FLITH_PATH_MAX];
+} FlithConfig;
 
 /* Configuration globale, en lecture seule une fois le serveur démarré. */
-extern LithConfig g_config;
+extern FlithConfig g_config;
 
-void config_set_defaults(LithConfig *cfg);
+void config_set_defaults(FlithConfig *cfg);
 
 /* Retourne 0 si chargé, 1 si le fichier n'existe pas, -1 en cas d'erreurs de syntaxe. */
-int  config_load(const char *path, LithConfig *cfg);
+int  config_load(const char *path, FlithConfig *cfg);
 
 /* Applique une paire CLÉ=VALEUR. Retourne false (et écrit un message dans err) si invalide. */
-bool config_apply(LithConfig *cfg, const char *key, const char *value, char *err, size_t err_size);
+bool config_apply(FlithConfig *cfg, const char *key, const char *value, char *err, size_t err_size);
 
 /* Vérifie la cohérence finale. Retourne le nombre d'erreurs (affichées dans les journaux). */
-int  config_validate(LithConfig *cfg);
+int  config_validate(FlithConfig *cfg);
 
-/* Affiche la configuration effective (commande `lith check`). */
-void config_print(const LithConfig *cfg);
+/* Affiche la configuration effective (commande `flith check`). */
+void config_print(const FlithConfig *cfg);
 
 /* Utilitaires exposés pour les tests. */
 bool config_parse_size(const char *s, long long *out);
 bool config_parse_bool(const char *s, bool *out);
 
-/* Modèle de fichier lith.conf écrit par `lith init`. */
-extern const char *LITH_DEFAULT_CONF;
+/* Modèle de fichier flith.conf écrit par `flith init`. */
+extern const char *FLITH_DEFAULT_CONF;
 
-#endif /* LITH_CONFIG_H */
+#endif /* FLITH_CONFIG_H */

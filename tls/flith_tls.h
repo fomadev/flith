@@ -4,16 +4,16 @@
  */
 
 /*
- * lith_tls.h — API C du module Rust lith_tls (rustls), utilisé avec `make TLS=1`.
+ * flith_tls.h — API C du module Rust flith_tls (rustls), utilisé avec `make TLS=1`.
  *
- * Le module ne touche jamais aux sockets : LITH lui transmet les octets reçus
+ * Le module ne touche jamais aux sockets : FLith lui transmet les octets reçus
  * (rtls_feed), récupère le texte clair (rtls_read), chiffre ses réponses
  * (rtls_write) puis envoie lui-même les octets produits (rtls_take_output).
  * Une session n'est jamais utilisée par deux threads en même temps.
  */
 
-#ifndef LITH_RTLS_H
-#define LITH_RTLS_H
+#ifndef FLITH_RTLS_H
+#define FLITH_RTLS_H
 
 #include <stddef.h>
 
@@ -52,4 +52,4 @@ void         rtls_last_error(const RtlsSession *s, char *err, size_t err_size);
 }
 #endif
 
-#endif /* LITH_RTLS_H */
+#endif /* FLITH_RTLS_H */
