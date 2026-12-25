@@ -525,7 +525,7 @@ and FLith refuses to start: you never end up with a half-applied configuration.
 | `MAX_PENDING` | `1024` | Connections allowed to wait for a free thread. Beyond that: immediate `503` response |
 | `KEEPALIVE_TIMEOUT` | `5` | Seconds an idle connection stays open for the next request. `0` disables keep-alive |
 | `KEEPALIVE_MAX` | `100` | Maximum number of requests per connection |
-| `REQUEST_TIMEOUT` | `10` | Seconds allowed to send the headers of a request (and between two chunks of the body). Protects against "slowloris" attacks |
+| `REQUEST_TIMEOUT` | `10` | Seconds allowed to send the headers of a request. A body may take longer if it keeps arriving: no pause longer than this value, and at least 1 KB/s on average. Protects against "slowloris" attacks |
 | `MAX_BODY_SIZE` | `10M` | Maximum size of a request body (form, file upload to the proxy). Beyond that: `413` |
 
 ### 5.3 Files

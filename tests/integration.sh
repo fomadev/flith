@@ -64,6 +64,19 @@ raw() {
     exec 3<&-
 }
 
+# Envoie un début de requête puis un morceau toutes les 0,4 s ; affiche la réponse et la durée.
+dribble() { # dribble "début" "morceau"
+    local t0 w
+    t0=$(date +%s)
+    exec 3<>"/dev/tcp/127.0.0.1/$PORT" || return 1
+    printf "$1" >&3
+    (for _ in $(seq 1 25); do printf "$2" >&3 || break; sleep 0.4; done) 2>/dev/null & w=$!
+    timeout 9 cat <&3 2>/dev/null | head -1 | tr -d '\r'
+    kill $w 2>/dev/null; wait $w 2>/dev/null
+    exec 3<&-
+    [ $(($(date +%s) - t0)) -le 6 ] && echo "coupé" || echo "toujours ouvert"
+}
+
 # ------------------------------------------------------------------------------
 echo "Préparation dans $WORK"
 mkdir -p "$WORK/site/public/docs" "$WORK/site/public/admin" "$WORK/site/public/.git" "$WORK/backend/public/api"
@@ -178,6 +191,13 @@ LINE=$(raw 'GET / HTTP/1.1\r\nHost: x\r\n' 8 | head -1 | tr -d '\r')
 DUR=$(( $(date +%s) - START ))
 expect "requête incomplète -> 408" "HTTP/1.1 408 Request Timeout" "$LINE"
 [ "$DUR" -le 5 ] && ok "anti-slowloris : coupé en ${DUR}s" || ko "anti-slowloris" "${DUR}s"
+CUT=$(printf 'HTTP/1.1 408 Request Timeout\ncoupé')
+expect "en-têtes au compte-gouttes -> 408" "$CUT" "$(dribble 'GET / HTTP/1.1\r\nHost: x\r\nX: ' 'a')"
+expect "corps au compte-gouttes -> 408" "$CUT" "$(dribble 'POST /__flith/echo HTTP/1.1\r\nHost: x\r\nContent-Length: 1000\r\n\r\n' 'a')"
+expect "CRLF au compte-gouttes : coupé" "coupé" "$(dribble '' '\r\n')"
+SLOW=$( (for _ in $(seq 1 8); do head -c 4000 /dev/zero; sleep 0.4; done) | curl -s -o /dev/null -w '%{http_code}' -X POST \
+       -H 'Content-Type: application/octet-stream' -H 'Transfer-Encoding:' -H 'Content-Length: 32000' -T - "$BASE/__flith/echo")
+expect "envoi lent mais régulier (plus long que REQUEST_TIMEOUT) accepté" "200" "$SLOW"
 
 echo "== Proxy inverse"
 expect "proxy vers backend" '{"backend":"ok"}' "$(curl -s "$BASE/api/hello.json")"

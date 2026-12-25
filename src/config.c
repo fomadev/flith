@@ -481,7 +481,7 @@ const char *FLITH_DEFAULT_CONF =
 "THREADS=0\n"
 "# Durée (s) pendant laquelle une connexion inactive reste ouverte\n"
 "KEEPALIVE_TIMEOUT=5\n"
-"# Temps maximum (s) pour recevoir une requête complète\n"
+"# Temps maximum (s) pour recevoir les en-têtes d'une requête (un corps plus long doit garder 1 Ko/s)\n"
 "REQUEST_TIMEOUT=10\n"
 "# Taille maximum du corps d'une requête (K, M, G acceptés)\n"
 "MAX_BODY_SIZE=10M\n"
