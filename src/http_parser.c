@@ -39,6 +39,14 @@ int http_parse_request(char *buf, size_t header_len, HttpRequest *req) {
     buf[header_len] = '\0';
     char *end = buf + header_len;
 
+    /* Seul CRLF termine une ligne. Un CR ou LF isolé serait lu comme une fin de ligne par
+     * certains backends : le client pourrait y cacher un en-tête ou une seconde requête. */
+    for (size_t i = 0; i < header_len; i++) {
+        unsigned char ch = (unsigned char)buf[i];
+        if (ch == '\r' && i + 1 < header_len && buf[i + 1] == '\n') { i++; continue; }
+        if ((ch < 0x20 && ch != '\t') || ch == 0x7f) return 400;
+    }
+
     /* ---- Ligne de requête : MÉTHODE SP CIBLE SP HTTP/1.x ---- */
     char *line_end = strstr(buf, "\r\n");
     if (!line_end) line_end = end;

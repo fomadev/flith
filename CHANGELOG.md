@@ -14,6 +14,8 @@ The project follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PAT
   (`//admin/`, `/./admin/`, `/%2fadmin/`, or `/ADMIN/` and short names such as
   `GIT~1` on Windows). Paths are normalized before `AUTH` and `PROXY` are
   applied, and `AUTH` prefixes now ignore case.
+- Requests with a bare CR or LF, or another control character, in their headers
+  are rejected (400). They allowed request smuggling through the proxy.
 
 ### Breaking changes
 - **LITH is now FLith.** The F stands for Fordima / FomaDev. There are no

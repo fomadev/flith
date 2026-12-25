@@ -121,6 +121,25 @@ static void test_paths(void) {
     CHECK(strcmp(out, "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;") == 0);
 }
 
+static void test_control_chars(void) {
+    printf("- caractères de contrôle dans les en-têtes\n");
+    static const char *bad[] = {
+        "GET / HTTP/1.1\r\nHost: a\r\nX: b\nInjecte: 1\r\n\r\n",
+        "GET / HTTP/1.1\r\nHost: a\r\nX: b\rInjecte: 1\r\n\r\n",
+        "GET / HTTP/1.1\r\nHost: a\r\nX: b\n\nGET /admin/ HTTP/1.1\r\n\r\n",
+        "GET / HTTP/1.1\nHost: a\r\n\r\n",
+        "GET / HTTP/1.1\r\nHost: a\r\nX: b\x01\r\n\r\n",
+        "GET / HTTP/1.1\r\nHost: a\r\nX: b\x7f\r\n\r\n",
+        "GET / HTTP/1.1\r\nHost: a\r\nX: b\r\r\n\r\n",
+    };
+    char buf[512];
+    HttpRequest r;
+    for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++)
+        CHECK(parse(bad[i], &r, buf, sizeof(buf)) == 400);
+    CHECK(parse("GET / HTTP/1.1\r\nHost: a\r\nX:\tb\tc\xc3\xa9\r\n\r\n", &r, buf, sizeof(buf)) == 0);
+    CHECK(strcmp(http_header_get(&r, "X"), "b\tc\xc3\xa9") == 0);
+}
+
 static bool normalized(const char *in, const char *expected) {
     char p[64];
     snprintf(p, sizeof(p), "%s", in);
@@ -450,6 +469,7 @@ int main(void) {
     printf("Tests unitaires FLith %s\n", FLITH_VERSION);
     test_parser();
     test_paths();
+    test_control_chars();
     test_normalize();
     test_headers_and_mime();
     test_range();

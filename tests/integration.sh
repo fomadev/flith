@@ -168,6 +168,7 @@ expect "corps trop gros -> 413" "413" "$(code --data-binary @"$WORK/big.bin" "$B
 BIGH=$(head -c 20000 /dev/zero | tr '\0' 'a')
 expect "en-têtes trop gros -> 431" "431" "$(code -H "X-Big: $BIGH" "$BASE/")"
 expect "HTTP/1.1 sans Host -> 400" "HTTP/1.1 400 Bad Request" "$(raw 'GET / HTTP/1.1\r\n\r\n' | head -1 | tr -d '\r')"
+expect "LF isolé dans un en-tête -> 400" "HTTP/1.1 400 Bad Request" "$(raw 'GET /api/hello.json HTTP/1.1\r\nHost: x\r\nX: a\nInjecte: 1\r\n\r\n' | head -1 | tr -d '\r')"
 expect "HTTP/2.0 -> 505" "HTTP/1.1 505 HTTP Version Not Supported" "$(raw 'GET / HTTP/2.0\r\nHost: x\r\n\r\n' | head -1 | tr -d '\r')"
 expect "pipelining (2 requêtes)" "2" "$(raw 'GET /__flith/health HTTP/1.1\r\nHost: x\r\n\r\nGET /__flith/health HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n' | grep -c 'HTTP/1.1 200')"
 REUSE=$(curl -sv "$BASE/" "$BASE/" -o /dev/null -o /dev/null 2>&1 | grep -ci 're-using\|reusing')
