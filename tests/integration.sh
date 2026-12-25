@@ -291,12 +291,9 @@ if wait_up "$LIM_PORT"; then
     sleep 1.1   # seau à jetons plein après la sonde de démarrage
     expect "en-tête CSP" "1" "$(curl -s -D - -o /dev/null "$LIM_BASE/" | grep -ci "content-security-policy: default-src 'self'")"
     expect "en-tête Cache-Control" "1" "$(curl -s -D - -o /dev/null "$LIM_BASE/" | grep -ci 'cache-control: max-age=60')"
-    # Rafale : on garde les en-têtes de la première réponse 429 (le seau se remplit à 3 jetons/s).
-    LIMITED=""
-    for _ in $(seq 1 10); do
-        H=$(curl -s -D - -o /dev/null "$LIM_BASE/")
-        case "$H" in "HTTP/1.1 429"*) LIMITED="$H"; break ;; esac
-    done
+    # Rafale dans un seul curl : lancer un processus par requête laisserait le seau (3 jetons/s)
+    # se remplir sur une machine lente. On garde les en-têtes de la première réponse 429.
+    LIMITED=$(curl -s -i "$LIM_BASE/?[1-20]" | tr -d '\r' | awk '/^HTTP\/1.1 / { if (on) exit; on = ($2 == 429) } on')
     expect "RATE_LIMIT : 429 après la rafale" "1" "$([ -n "$LIMITED" ] && echo 1 || echo 0)"
     expect "RATE_LIMIT : Retry-After" "1" "$(echo "$LIMITED" | grep -ci '^retry-after: 1')"
     sleep 1.5
