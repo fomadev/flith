@@ -1584,7 +1584,22 @@ Continuous integration (GitHub Actions) runs all of this on Linux (including a
 run under sanitizers, with and without HTTPS), macOS and Windows (with and
 without HTTPS), and builds the Docker image, on every `push`.
 
-### 14.3 Adding a feature
+### 14.3 Measuring performance
+
+On Linux, `scripts/bench.sh` (it needs `ab`, package `apache2-utils`) measures
+the executable size, start-up time, memory, file descriptors, throughput and
+latency in about a minute, and prints a table. Give it a second executable to
+compare two versions on the same machine:
+
+```bash
+scripts/bench.sh                                 # bin/flith alone
+scripts/bench.sh bin/flith /path/to/old/flith    # comparison
+```
+
+The client runs on the same machine as the server: use the figures to compare
+versions, not as the limit of what FLith can serve.
+
+### 14.4 Adding a feature
 
 1. Read [CONTRIBUTING.md](CONTRIBUTING.md) (code and license rules).
 2. Create a branch: `git checkout -b feature/my-feature`.

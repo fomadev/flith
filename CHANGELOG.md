@@ -61,6 +61,8 @@ The project follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PAT
 - Compiler protections are on by default: stack canaries, `_FORTIFY_SOURCE`,
   PIE (static executables included), read-only GOT, and ASLR/DEP flags on
   Windows. `make HARDEN=0` turns them off for old compilers.
+- `scripts/bench.sh`: size, start-up time, memory, throughput and latency, alone
+  or compared with another executable.
 - Pinned build tools: Rust version for `make TLS=1` (`tls/rust-toolchain.toml`)
   and Alpine 3.25.1, by digest, for the Docker image (3.20 is no longer
   maintained).
