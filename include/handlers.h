@@ -24,6 +24,7 @@ void static_serve(FlithConn *c, HttpRequest *req);
 int  auth_find_rule(const char *path);                       /* -1 si aucune règle */
 bool auth_check_basic(const HttpRequest *req, const char *credentials);
 void auth_send_challenge(FlithConn *c);
+bool auth_allow(FlithConn *c, const HttpRequest *req, const char *path);  /* false : 401 déjà envoyé */
 
 /* Limitation de débit par adresse IP (algorithme du seau à jetons). */
 void ratelimit_init(int rate_per_sec, int burst);

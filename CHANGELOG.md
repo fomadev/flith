@@ -10,6 +10,10 @@ The project follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PAT
 ### Security
 - `/__flith/echo` no longer sends bytes from the server's memory when the
   `Content-Type` header is very long.
+- `AUTH` can no longer be bypassed by writing the path differently
+  (`//admin/`, `/./admin/`, `/%2fadmin/`, or `/ADMIN/` and short names such as
+  `GIT~1` on Windows). Paths are normalized before `AUTH` and `PROXY` are
+  applied, and `AUTH` prefixes now ignore case.
 
 ### Breaking changes
 - **LITH is now FLith.** The F stands for Fordima / FomaDev. There are no

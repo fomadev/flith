@@ -9,6 +9,7 @@
  */
 
 #include "config.h"
+#include "handlers.h"
 #include "http.h"
 #include "flith_crypto.h"
 #include "logger.h"
@@ -118,6 +119,47 @@ static void test_paths(void) {
     CHECK(strcmp(out, "a%20b&c%C3%A9.txt") == 0);
     http_html_escape("<a href=\"x\">'&'</a>", out, sizeof(out));
     CHECK(strcmp(out, "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;") == 0);
+}
+
+static bool normalized(const char *in, const char *expected) {
+    char p[64];
+    snprintf(p, sizeof(p), "%s", in);
+    http_normalize_path(p);
+    if (strcmp(p, expected) == 0) return true;
+    printf("  %s -> %s (attendu %s)\n", in, p, expected);
+    return false;
+}
+
+static void test_normalize(void) {
+    printf("- normalisation des chemins et règles AUTH\n");
+    CHECK(normalized("/", "/"));
+    CHECK(normalized("//", "/"));
+    CHECK(normalized("/.", "/"));
+    CHECK(normalized("/a/b.txt", "/a/b.txt"));
+    CHECK(normalized("//a///b/", "/a/b/"));
+    CHECK(normalized("/./a/./b/.", "/a/b/"));
+    CHECK(normalized("/a/./", "/a/"));
+    CHECK(normalized("/a/.b", "/a/.b"));
+    CHECK(normalized("/a/..", "/a/.."));          /* ".." reste visible : refusé ensuite */
+    CHECK(normalized("/./../a", "/../a"));
+    CHECK(normalized("/...", "/..."));
+    CHECK(normalized("*", "*"));
+
+    char err[128];
+    config_set_defaults(&g_config);
+    CHECK(config_apply(&g_config, "AUTH", "/admin u:motdepasse", err, sizeof(err)));
+    CHECK(auth_find_rule("/admin") == 0);
+    CHECK(auth_find_rule("/ADMIN/x") == 0);
+    CHECK(auth_find_rule("/administrateur") == -1);
+    static const char *variants[] = { "//admin/", "/./admin/", "/%2fadmin/", "/%2e/admin/x", "/admin/./x" };
+    for (size_t i = 0; i < sizeof(variants) / sizeof(variants[0]); i++) {
+        char raw[128], storage[256];
+        HttpRequest r;
+        snprintf(raw, sizeof(raw), "GET %s HTTP/1.1\r\nHost: a\r\n", variants[i]);
+        CHECK(parse(raw, &r, storage, sizeof(storage)) == 0);
+        CHECK(auth_find_rule(r.path) == 0);
+    }
+    config_set_defaults(&g_config);
 }
 
 static void test_headers_and_mime(void) {
@@ -408,6 +450,7 @@ int main(void) {
     printf("Tests unitaires FLith %s\n", FLITH_VERSION);
     test_parser();
     test_paths();
+    test_normalize();
     test_headers_and_mime();
     test_range();
     test_crypto();

@@ -63,6 +63,9 @@ void http_url_encode_path(const char *src, char *dst, size_t dst_size);
 void http_html_escape(const char *src, char *dst, size_t dst_size);
 
 /* Vrai si le chemin décodé ne tente pas de sortir du dossier public. */
+/* Retire les segments vides et "." ("//a/./b" -> "/a/b") : une seule écriture par ressource,
+ * pour que AUTH, PROXY et le système de fichiers voient tous le même chemin. */
+void http_normalize_path(char *path);
 bool http_path_is_safe(const char *path);
 /* Vrai si un segment du chemin commence par '.' (sauf /.well-known/). */
 bool http_path_has_hidden_segment(const char *path);

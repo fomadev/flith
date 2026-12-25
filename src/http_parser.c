@@ -91,6 +91,7 @@ int http_parse_request(char *buf, size_t header_len, HttpRequest *req) {
             req->query = path_start + plen + 1;
         }
         if (http_url_decode(req->raw_path, plen, req->path, sizeof(req->path)) < 0) return 400;
+        http_normalize_path(req->path);
     }
 
     /* ---- En-têtes ---- */
@@ -262,6 +263,34 @@ void http_html_escape(const char *src, char *dst, size_t dst_size) {
         }
     }
     dst[o] = '\0';
+}
+
+void http_normalize_path(char *path) {
+    if (path[0] != '/') return;
+    const char *in = path;
+    char *out = path;
+    while (*in) {
+        while (*in == '/') in++;
+        const char *seg = in;
+        while (*in && *in != '/') in++;
+        size_t n = (size_t)(in - seg);
+        if (n == 1 && seg[0] == '.') n = 0;
+        if (n == 0) continue;
+        *out++ = '/';
+        memmove(out, seg, n);
+        out += n;
+        if (*in == '/') {
+            /* Le '/' final est conservé : /docs et /docs/ sont deux ressources distinctes. */
+            const char *rest = in;
+            while (*rest == '/' || (*rest == '.' && (rest[1] == '/' || rest[1] == '\0'))) rest++;
+            if (!*rest) {
+                *out++ = '/';
+                break;
+            }
+        }
+    }
+    if (out == path) *out++ = '/';
+    *out = '\0';
 }
 
 bool http_path_is_safe(const char *path) {

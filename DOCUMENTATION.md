@@ -925,7 +925,8 @@ AUTH=/private/reports team:another-password
 The browser shows a login window for `/admin` and everything under it
 (`/admin/stats.html`...), but not for `/administration` (the prefix must be
 followed by `/` or the end of the path). The most specific rule wins. `AUTH`
-also protects proxy routes.
+also protects proxy routes. Upper and lower case are treated alike (`/ADMIN` is
+protected too), and `//admin` or `/./admin` count as `/admin`.
 
 > **Important:** Basic authentication sends the password with every request,
 > merely encoded (not encrypted). On the Internet, use it **only behind

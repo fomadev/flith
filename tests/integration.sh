@@ -129,6 +129,16 @@ expect "en-tête nosniff" "1" "$(curl -s -D - -o /dev/null "$BASE/" | grep -ci '
 expect "AUTH sans identifiants" "401" "$(code "$BASE/admin/")"
 expect "AUTH mauvais mot de passe" "401" "$(code -u admin:faux "$BASE/admin/")"
 expect "AUTH correct" "200" "$(code -u admin:s3cret "$BASE/admin/")"
+for V in //admin/ /./admin/ /%2fadmin/ /%2e/admin/ /ADMIN/; do
+    BODY=$(curl -s --path-as-is "$BASE$V")
+    case "$BODY" in *"Zone admin"*) ko "AUTH : variante $V" "contenu protégé servi" ;; *) ok "AUTH : variante $V refusée" ;; esac
+done
+expect "AUTH : //admin/ avec mot de passe" "200" "$(code --path-as-is -u admin:s3cret "$BASE//admin/")"
+expect "redirection //docs reste sur le site" "Location: /docs/" "$(curl -s -D - -o /dev/null --path-as-is "$BASE//docs" | grep -i '^location' | tr -d '\r')"
+if [ $UNIX -eq 0 ]; then
+    expect "Windows : nom court GIT~1 masqué" "0" "$(curl -s "$BASE/GIT~1/config" | grep -c '\[core\]')"
+    expect "Windows : casse /ADMIN/ -> 401" "401" "$(code "$BASE/ADMIN/")"
+fi
 expect "/administrateur non protégé" "404" "$(code "$BASE/administrateur.png")"
 expect "méthode POST sur fichier" "405" "$(code -X POST -d x=1 "$BASE/index.html")"
 expect "méthode inconnue" "501" "$(code -X BREW "$BASE/")"

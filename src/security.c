@@ -22,11 +22,14 @@
  * Authentification Basic
  * ========================================================================== */
 
-/* Vrai si `path` est égal au préfixe ou se trouve "dessous" (/admin, /admin/x mais pas /administrateur). */
+/*
+ * Vrai si `path` est égal au préfixe ou se trouve "dessous" (/admin, /admin/x mais pas /administrateur).
+ * La casse est ignorée partout : Windows, macOS et de nombreux backends servent /ADMIN comme /admin.
+ */
 static bool path_under_prefix(const char *path, const char *prefix) {
     size_t n = strlen(prefix);
     if (n == 1 && prefix[0] == '/') return true;
-    if (strncmp(path, prefix, n) != 0) return false;
+    if (strncasecmp(path, prefix, n) != 0) return false;
     return path[n] == '\0' || path[n] == '/';
 }
 
@@ -59,6 +62,13 @@ void auth_send_challenge(FlithConn *c) {
     resp_init(&h);
     resp_add(&h, "WWW-Authenticate", "Basic realm=\"FLith\", charset=\"UTF-8\"");
     resp_error_ex(c, 401, NULL, &h);
+}
+
+bool auth_allow(FlithConn *c, const HttpRequest *req, const char *path) {
+    int rule = auth_find_rule(path);
+    if (rule < 0 || auth_check_basic(req, g_config.auth[rule].credentials)) return true;
+    auth_send_challenge(c);
+    return false;
 }
 
 /* ==========================================================================

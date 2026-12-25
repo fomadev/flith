@@ -179,11 +179,7 @@ void router_handle(FlithConn *c, HttpRequest *req) {
         return;
     }
 
-    int rule = auth_find_rule(req->path);
-    if (rule >= 0 && !auth_check_basic(req, g_config.auth[rule].credentials)) {
-        auth_send_challenge(c);
-        return;
-    }
+    if (!auth_allow(c, req, req->path)) return;
 
     int route = proxy_match(req->path);
     if (route >= 0) {

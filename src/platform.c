@@ -250,6 +250,52 @@ int flith_stat(const char *path, flith_stat_t *st) {
     return 0;
 }
 
+int flith_real_subpath(const char *root, const char *path, char *out, size_t size) {
+#ifdef _WIN32
+    char full[FLITH_PATH_MAX * 2];
+    size_t base = strlen(root), len = base, o = 0;
+    if (base + 1 >= sizeof(full) || size < 2) return -1;
+    memcpy(full, root, base + 1);
+    const char *p = path;
+    for (;;) {
+        while (*p == '/') p++;
+        if (!*p) break;
+        size_t n = strcspn(p, "/");
+        if (memchr(p, '*', n) || memchr(p, '?', n)) return -1;   /* jokers de FindFirstFile */
+        if (len + n + 2 > sizeof(full)) return -1;
+        full[len] = '/';
+        memcpy(full + len + 1, p, n);
+        full[len + 1 + n] = '\0';
+        p += n;
+
+        WIN32_FIND_DATAW fd;
+        wchar_t *w = utf8_to_wide(full);
+        HANDLE h = w ? FindFirstFileW(w, &fd) : INVALID_HANDLE_VALUE;
+        free(w);
+        if (h == INVALID_HANDLE_VALUE) return -1;
+        FindClose(h);
+        char name[MAX_PATH * 4];
+        if (WideCharToMultiByte(CP_UTF8, 0, fd.cFileName, -1, name, sizeof(name), NULL, NULL) <= 0) return -1;
+        n = strlen(name);
+        if (len + n + 2 > sizeof(full) || o + n + 2 > size) return -1;
+        memcpy(full + len + 1, name, n + 1);
+        len += n + 1;
+        out[o++] = '/';
+        memcpy(out + o, name, n);
+        o += n;
+    }
+    if (o == 0) out[o++] = '/';
+    out[o] = '\0';
+    return 0;
+#else
+    (void)root;
+    size_t n = strlen(path);
+    if (n >= size) return -1;
+    memcpy(out, path, n + 1);
+    return 0;
+#endif
+}
+
 FILE *flith_fopen(const char *path, const char *mode) {
 #ifdef _WIN32
     wchar_t *wp = utf8_to_wide(path);
